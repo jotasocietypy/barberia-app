@@ -1,4 +1,4 @@
-# Modelo de datos (paso 2)
+# Modelo de datos (pasos 2 y 3)
 
 Resumen de la base de datos tal como quedó en `supabase/migrations/`. Las decisiones de negocio están en
 `docs/REQUISITOS-BACKEND.md` (fuente de verdad); este archivo explica **cómo se tradujeron a tablas**.
@@ -39,17 +39,32 @@ Si algo se contradice, manda el de requisitos y este se corrige.
 ## Turnos y solapamientos
 - Un turno guarda `starts_at`, `ends_at` y `blocked_until` (= fin + pausa interna de limpieza). La base bloquea el rango
   `[starts_at, blocked_until)` **por barbero** (`appointments_no_overlap`).
-- Cuentan como ocupados: `pending` (espera), `confirmed` y `attended`. **Liberan** el horario: `cancelled`, `no_show` y `expired`
-  (espera que venció).
-- Si dos personas piden el mismo horario, la base acepta una y a la otra le da el error `23P01`. Esto se verifica en las pruebas;
-  la prueba de carga con concurrencia real es del paso 7.
-- **Reserva temporal (5 min):** la restricción no puede depender de la hora, así que antes de reservar el servidor llama a
-  `expire_pending_holds()` para vencer las esperas pasadas. La limpieza periódica con `pg_cron` se agrega en el paso 3.
+- Cuentan como ocupados: `confirmed` y `attended`. **Liberan** el horario: `cancelled` y `no_show`. No hay estado "en espera":
+  el horario se toma recién al confirmar la reserva (decisión del paso 3).
+- Si dos personas piden el mismo horario, la base acepta una y a la otra le da el error `23P01` ("horario ocupado"). Lo verifican
+  las pruebas de la base y, con 5 pedidos simultáneos de verdad, las del servidor (`src/server/booking.test.ts`).
 - **Reprogramar** es un `UPDATE` del mismo turno: si el horario nuevo está ocupado, falla y el turno conserva el suyo.
   El enlace (`code_hash`) se conserva.
 - **Días pasados de la agenda** (decisión tomada): se pueden ver. Sobre un turno pasado se puede marcar atendido / no se presentó
-  y cobrar; **no** se puede eliminar/cancelar ni cargar un turno de mostrador en una fecha pasada. Estas dos prohibiciones las
-  aplica el servidor en el paso 3 (la base ya no deja cancelar ni crear turnos desde la sesión del panel).
+  y cobrar; **no** se puede cancelar ni cargar un turno de mostrador en una fecha pasada (eliminar, solo si está cancelado). Estas dos prohibiciones las
+  aplican las funciones del panel (paso 3): no dejan cancelar, reprogramar ni cargar un turno cuya hora ya llegó.
+
+## Funciones de reserva (paso 3)
+Todas las reglas de horario están **una sola vez**, en la base. La lista de horarios y la validación al reservar usan las mismas
+funciones, así nunca se ofrece un horario que después no se pueda tomar. Errores: `raise exception '<código>'` con el texto para
+mostrar en `detail` (códigos de `ApiError`: `slot_taken`, `closed`, `too_soon`, `too_far`, `invalid`, `not_found`, `not_allowed`,
+`limit_reached`).
+
+| Función | Quién la llama | Qué hace |
+|---|---|---|
+| `get_open_days`, `get_availability` | servidor | Días con atención y horarios del día (con feriados, cierres, días abiertos, anticipación, pausa). |
+| `create_booking` | servidor | Reserva en una sola operación: valida, controla el máximo por teléfono y toma el horario. "El primero libre" prueba barbero por barbero. |
+| `get_appointment_by_code`, `cancel_by_code`, `reschedule_by_code` | servidor | La página del enlace (`/turno/<código>`). |
+| `create_counter_appointment`, `cancel_appointment`, `reschedule_appointment`, `delete_appointment` (solo cancelados) | panel, con sesión | Cada una comprueba el permiso con `has_permission`. |
+| `barber_day_window`, `shop_day_window`, `slot_candidates`, `services_minutes` | internas | Horario de un barbero/del local en una fecha, validación del pedido y duración. |
+
+"Servidor" = el código de `src/server/` con la clave de servicio (nunca el navegador). Ese código solo valida la forma de los
+datos, genera el código del enlace, normaliza el teléfono y traduce las respuestas a los tipos de las pantallas.
 
 ## Seguridad: quién puede qué
 
@@ -98,7 +113,7 @@ y comprueba que el cajero ve y registra la caja pero no edita servicios ni marca
   otra migración con su lista. Un feriado queda **cerrado por defecto** hasta que el dueño lo abre (`day_openings`).
 
 ## Qué NO está en este paso
-Se hace en los pasos siguientes: calcular horarios libres, tomar y confirmar reservas, límites por IP y teléfono, anti-bot,
-correos y la limpieza con `pg_cron` (paso 3); login y sesión por cookie `HttpOnly` (paso 4); conectar la app a la base y la
+Se hace en los pasos siguientes: límite de pedidos por IP (Upstash), anti-bot (Turnstile) y correos (Resend), que esperan
+las cuentas (paso 3); login y sesión por cookie `HttpOnly` (paso 4); conectar la app a la base y la
 agenda en tiempo real (paso 5); panel de plataforma y tareas de pago (paso 6); pruebas de carga y de concurrencia real (paso 7).
 Las fotos subidas (Storage) se agregan cuando se conecte la subida de imágenes.

@@ -92,3 +92,20 @@
     height: 42px;
   }
 }
+
+/* Turno cancelado en la agenda: se ve tenue y tachado; solo se puede eliminar. */
+.agenda li.cancel {
+  opacity: 0.55;
+}
+.agenda li.cancel .t,
+.agenda li.cancel .who small {
+  text-decoration: line-through;
+}
+.tag.x {
+  background: var(--line);
+  color: var(--ink);
+}
+/* Ventana de confirmación (cancelar / eliminar turno). */
+.cfQ {
+  margin: 0 0 6px;
+}

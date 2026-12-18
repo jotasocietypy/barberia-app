@@ -40,8 +40,8 @@ select ok(not has_function_privilege('anon', 'public.has_permission(uuid, text)'
   'anon no puede ejecutar has_permission');
 select ok(has_function_privilege('anon', 'public.public_busy_intervals(uuid, timestamptz, timestamptz, uuid)', 'execute'),
   'anon sí puede pedir los horarios ocupados (rangos sin datos personales)');
-select ok(not has_function_privilege('authenticated', 'public.expire_pending_holds(uuid)', 'execute'),
-  'Solo el servidor puede vencer esperas (expire_pending_holds)');
+select ok(not has_function_privilege('anon', 'public.create_booking(uuid, uuid, date, integer, uuid[], text, text, text, text)', 'execute'),
+  'Nadie reserva directo contra la base: solo el servidor (create_booking)');
 
 -- ───────────── Nombres (slug) de barberías ─────────────
 

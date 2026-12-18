@@ -23,10 +23,7 @@ begin
        and a.starts_at < p_to
        and a.blocked_until > p_from
        and (p_barber is null or a.barber_id = p_barber)
-       and (
-         a.status in ('confirmed', 'attended')
-         or (a.status = 'pending' and a.hold_expires_at > now())   -- las esperas vencidas se ignoran
-       )
+       and a.status in ('confirmed', 'attended')
      order by a.starts_at;
 end $$;
 revoke all on function public.public_busy_intervals(uuid, timestamptz, timestamptz, uuid) from public;

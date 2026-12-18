@@ -60,11 +60,14 @@ export interface ApiClient {
   /** URL para mostrar una foto por su id ('b:corte' → '/img/corte.jpg'). Síncrono. Devuelve '' si no existe. */
   imageSrc(photoId: string | undefined): string;
 
+  /** Turnos del día, incluidos los cancelados (para poder eliminarlos); solo los activos cuentan en los totales. */
   getAgenda(date: DateKey): Promise<Agenda>;
   /** Días con reservas online no canceladas en el rango (para los puntitos del calendario). */
   getBookedDays(from: DateKey, to: DateKey): Promise<DateKey[]>;
   createCounterAppointment(input: CreateCounterAppointmentInput): Promise<Appointment>;
-  /** Elimina un turno cargado (no los de relleno). */
+  /** Cancela un turno confirmado que todavía no empezó. El horario y el barbero quedan libres. */
+  cancelAgendaAppointment(id: string): Promise<void>;
+  /** Elimina un turno CANCELADO (no los de relleno). No se puede deshacer. */
   deleteAppointment(id: string): Promise<void>;
   /** Marca o desmarca "atendido". */
   setAttended(id: string, attended: boolean): Promise<void>;

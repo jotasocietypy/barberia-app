@@ -38,7 +38,7 @@ Estado de la interfaz (paso actual, desplegables abiertos, elecciones), formato 
 ## Plan de trabajo
 1. Migrar el front a Next.js + TypeScript con datos de prueba, usando una **capa de datos separada** (las pantallas piden datos a un cliente de API; al principio responde una versión de prueba, después la API real).
 2. Diseñar la base: barberías, usuarios y roles, barberos, horarios, cierres y feriados, categorías, servicios, turnos, módulos, movimientos de caja. Restricción de exclusión para solapamientos, reglas RLS y pruebas de esas reglas.
-3. Back: horarios libres, reserva temporal de 5 minutos, confirmar, cancelar y reprogramar con enlace, límites, anti-bot, correos.
+3. Back: horarios libres, reservar (el horario se toma recién al confirmar, sin reserva temporal), cancelar y reprogramar con enlace, límites, anti-bot, correos.
 4. Login con roles, invitación a barberos, verificación en dos pasos, modo soporte.
 5. Conectar el front al back real, agenda en tiempo real y correos al dueño.
 6. Panel de plataforma: altas de barberías, estados de pago con 2 días de gracia, módulos, tareas diarias.
@@ -49,7 +49,7 @@ Estado de la interfaz (paso actual, desplegables abiertos, elecciones), formato 
 - ⚠️ **El token de sesión NUNCA se guarda en `localStorage` ni `sessionStorage` del front.** La sesión la maneja el back con una cookie `HttpOnly` + `Secure`. Ojo: el cliente de Supabase para el navegador usa `localStorage` por defecto; usar `@supabase/ssr` del lado del servidor. Regla fija al principio de `docs/REQUISITOS-BACKEND.md`.
 - Roles: cliente (sin login), barber, owner, admin de plataforma (3 personas, con verificación en dos pasos obligatoria). Cajero: más adelante, solo si lo piden.
 - Grilla de horarios de 15 minutos; anticipación mínima de 45 minutos; pausa de limpieza interna; cancelar hasta 1 hora antes (o dentro de los 10 minutos de haber reservado); máximo 2 turnos activos por teléfono y 2 reprogramaciones por turno.
-- Estados del turno: en espera, confirmado, atendido, no se presentó, cancelado. "Cobrado" no es un estado: es una venta de caja vinculada al turno (solo con el módulo de caja).
+- Estados del turno: confirmado, atendido, no se presentó, cancelado (sin "en espera": el horario se toma al confirmar). Desde el panel solo se eliminan turnos cancelados, con confirmación. "Cobrado" no es un estado: es una venta de caja vinculada al turno (solo con el módulo de caja).
 - Modo soporte: solo lectura por defecto, con registro mínimo de ingresos (no es auditoría).
 - Feed de actividad del panel: lista operativa del día calculada de turnos y caja, sin tabla propia.
 - Sin verificación del teléfono por código, sin login con Google, sin registro de auditoría en el plan base.

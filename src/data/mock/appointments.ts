@@ -42,7 +42,7 @@ function newRecord(
 
 /* ───────────── Vista pública (enlace) ───────────── */
 
-const OPEN_STATES = ['pending', 'confirmed'];
+const OPEN_STATES = ['confirmed'];
 
 export function toPublic(a: StoredAppointment, code: AppointmentCode): PublicAppointment {
   const t = now();
@@ -157,12 +157,32 @@ export async function createCounterAppointment(input: CreateCounterAppointmentIn
   return strip(rec);
 }
 
+/** Cancela desde el panel: solo turnos confirmados que todavía no empezaron. El horario queda libre. */
+export async function cancelAgendaAppointment(id: string): Promise<void> {
+  const a = getState().appointments.find((x) => x.id === id);
+  if (!a) {
+    if (isSampleId(id)) throw new ApiError('not_allowed', 'Los turnos de ejemplo no se pueden cancelar.');
+    throw new ApiError('not_found', 'No encontramos ese turno.');
+  }
+  if (a.status !== 'confirmed') throw new ApiError('not_allowed', 'Solo se pueden cancelar turnos confirmados.');
+  if (startMs(a.date, a.start) <= now()) {
+    throw new ApiError('not_allowed', 'Ese turno ya pasó. Si no vino, marcalo como "no se presentó".');
+  }
+  a.status = 'cancelled';
+  a.cancelledAt = nowIso();
+  saveAppointments();
+}
+
+/** Elimina un turno CANCELADO (no se puede deshacer; la pantalla pide confirmación antes). */
 export async function deleteAppointment(id: string): Promise<void> {
   const st = getState();
   const i = st.appointments.findIndex((a) => a.id === id);
   if (i < 0) {
     if (isSampleId(id)) throw new ApiError('not_allowed', 'Los turnos de ejemplo no se pueden eliminar.');
     throw new ApiError('not_found', 'No encontramos ese turno.');
+  }
+  if (st.appointments[i].status !== 'cancelled') {
+    throw new ApiError('not_allowed', 'Solo se pueden eliminar turnos cancelados. Cancelalo primero.');
   }
   st.appointments.splice(i, 1);
   saveAppointments();
@@ -194,10 +214,11 @@ export async function setAttended(id: string, attended: boolean): Promise<void> 
 export async function getAgenda(date: DateKey): Promise<Agenda> {
   const shop = shopHours(date);
   const charged = cashOn();
-  const items: AgendaItem[] = activeAppointmentsOn(date).map((a) => ({
-    ...strip(a as StoredAppointment),
-    charged: charged && isCharged(a),
-  }));
+  // Los cancelados también se muestran (tachados), para poder eliminarlos. No cuentan para nada más.
+  const cancelled = getState().appointments.filter((a) => a.date === date && a.status === 'cancelled');
+  const items: AgendaItem[] = [...activeAppointmentsOn(date), ...cancelled]
+    .sort((x, y) => x.start - y.start)
+    .map((a) => ({ ...strip(a as StoredAppointment), charged: charged && isCharged(a) }));
   return { date, isOpen: shop.on, openMin: shop.open, closeMin: shop.close, capacityMinutes: capacityMinutes(date), items };
 }
 

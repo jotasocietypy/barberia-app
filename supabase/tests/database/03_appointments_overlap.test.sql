@@ -1,7 +1,7 @@
 -- Solapamientos: la base impide que dos turnos activos del mismo barbero se pisen.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(14);
 
 insert into public.tenants (id, slug, name) values ('aaaaaaaa-0000-0000-0000-00000000000a', 'tienda-a', 'Tienda A');
 insert into public.barbers (id, tenant_id, name) values
@@ -18,12 +18,11 @@ returns void language plpgsql as $$
 declare t0 timestamptz := (select base.t0 from base);
 begin
   insert into public.appointments (
-    tenant_id, barber_id, starts_at, ends_at, blocked_until, status, hold_expires_at, total_minutes, customer_name
+    tenant_id, barber_id, starts_at, ends_at, blocked_until, status, total_minutes, customer_name
   ) values (
     'aaaaaaaa-0000-0000-0000-00000000000a', ('a1000000-0000-0000-0000-00000000000' || p_barber)::uuid,
     t0 + make_interval(mins => p_from), t0 + make_interval(mins => p_from + p_len),
-    t0 + make_interval(mins => p_from + p_len + p_pause), p_status,
-    case when p_status = 'pending' then now() + interval '5 minutes' end, p_len, 'Cliente'
+    t0 + make_interval(mins => p_from + p_len + p_pause), p_status, p_len, 'Cliente'
   );
 end $$;
 
@@ -55,12 +54,8 @@ select pg_temp.appt(2, 120, 60, 15);   -- Leo, 12:00–13:00 + 15 de pausa (bloq
 select throws_ok($$select pg_temp.appt(2, 180, 30)$$, '23P01', null, 'No se puede reservar justo después: la pausa de limpieza bloquea hasta 13:15');
 select lives_ok($$select pg_temp.appt(2, 195, 30)$$, 'A las 13:15 ya se puede reservar');
 
--- Reserva temporal de 5 minutos.
-select pg_temp.appt(2, 300, 30, 0, 'pending');   -- espera no vencida (15:00)
-select throws_ok($$select pg_temp.appt(2, 300, 30)$$, '23P01', null, 'Una espera vigente bloquea el horario');
-update public.appointments set hold_expires_at = now() - interval '1 minute' where status = 'pending';
-select is(public.expire_pending_holds('a1000000-0000-0000-0000-000000000002'), 1, 'expire_pending_holds vence la espera pasada');
-select lives_ok($$select pg_temp.appt(2, 300, 30)$$, 'Vencida la espera, el horario queda libre');
+-- Sin "en espera" (decisión del paso 3): el horario se toma recién al confirmar.
+select throws_ok($$select pg_temp.appt(2, 300, 30, 0, 'pending')$$, '23514', null, 'No existe el estado "en espera"');
 
 -- Reprogramar: si el horario nuevo está ocupado, el turno conserva el suyo.
 select throws_ok(

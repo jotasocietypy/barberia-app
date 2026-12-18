@@ -48,7 +48,7 @@ export async function createMovement(input: CreateMovementInput): Promise<CashMo
     }
     if (isCharged(a)) throw new ApiError('not_allowed', 'Ese turno ya está cobrado.');
     appointmentId = a.id;
-    if (a.status === 'pending' || a.status === 'confirmed') {
+    if (a.status === 'confirmed') {
       if (a.isSample) sampleToAttend = a.id;
       else toAttend = a as StoredAppointment;
     }

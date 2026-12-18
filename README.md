@@ -31,7 +31,7 @@ El repo trae las configuraciones de ejecución en la carpeta `.run/`, así que a
 | **Barbería · Producción local (localhost:3000)** | Ver cómo anda de verdad: fluidez de animaciones, velocidad, visto bueno antes de subir algo. | `npm run preview`: igual que Dev, y después compila la versión optimizada y la levanta. No se actualiza al editar: hay que volver a ejecutarla. |
 | **Barbería · Verificar (tipos + lint)** | Antes de hacer commit. | `npm run check`: revisa tipos de TypeScript y reglas de ESLint. Tiene que terminar sin errores. |
 | **Barbería · Base de datos · Reiniciar con datos de prueba** | Empezar de cero o aplicar migraciones nuevas. | `npm run db:reset`: borra la base **local**, aplica las migraciones y carga `supabase/seed.sql`. |
-| **Barbería · Base de datos · Probar reglas** | Antes de hacer commit si tocaste la base. | `npm run db:test`: corre las pruebas de seguridad y de reglas (`supabase/tests/`). |
+| **Barbería · Base de datos · Probar reglas** | Antes de hacer commit si tocaste la base. | `npm run db:test`: corre las pruebas de la base (`supabase/tests/`) y las del servidor de reservas (`src/server/`). |
 
 4. Abrí **http://localhost:3000** (o **http://filo.localhost:3000**, ver abajo).
 
@@ -51,7 +51,8 @@ npm run build      # compila como en Vercel (Producción local ya lo hace)
 npm run db:up      # abre Docker si hace falta y levanta la base local
 npm run db:stop    # frena la base local (conserva los datos)
 npm run db:reset   # base local desde cero: migraciones + datos de prueba
-npm run db:test    # pruebas de seguridad y reglas de la base
+npm run db:test    # pruebas de la base y del servidor de reservas
+npm run test:server  # solo las del servidor (necesita la base local levantada)
 npm run db:status  # direcciones de la base local
 ```
 
@@ -104,6 +105,7 @@ src/
   core/       Contrato de datos (types.ts) y reglas por defecto (constants.ts)
   data/       Capa de datos: api.ts (qué se puede pedir) y mock/ (versión de prueba en el navegador)
   lib/        Utilidades: fechas, precios, teléfonos, tema, y tenant.ts (resolución de la barbería)
+  server/     Código que corre SOLO en el servidor (clave de servicio): reservas, código del enlace, errores
   styles/     CSS de la maqueta aprobada por el cliente
 public/       Archivos servidos tal cual (fotos de ejemplo)
 scripts/      ensure-deps.mjs (instala dependencias si faltan) y ensure-db.mjs (abre Docker y levanta la base local)

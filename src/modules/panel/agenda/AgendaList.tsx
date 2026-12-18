@@ -1,21 +1,23 @@
 'use client';
 
 import type { Agenda, AgendaItem } from '@/core/types';
+
+type LoadedAgenda = Agenda & { loadedAt: number };
 import { AgendaRow } from './AgendaRow';
 
 interface AgendaListProps {
-  agenda: Agenda | null;
+  agenda: LoadedAgenda | null;
   barberName: (id: string) => string;
   businessName: string;
   dayLabel: string;
   cashEnabled: boolean;
-  armedId: string | null;
   onCharge: (item: AgendaItem) => void;
   onToggleAttended: (item: AgendaItem) => void;
+  onCancel: (item: AgendaItem) => void;
   onDelete: (item: AgendaItem) => void;
 }
 
-export function AgendaList({ agenda, barberName, businessName, dayLabel, cashEnabled, armedId, onCharge, onToggleAttended, onDelete }: AgendaListProps) {
+export function AgendaList({ agenda, barberName, businessName, dayLabel, cashEnabled, onCharge, onToggleAttended, onCancel, onDelete }: AgendaListProps) {
   if (!agenda) return <ul className="agenda" id="agenda"></ul>;
   if (!agenda.items.length || !agenda.isOpen) {
     return (
@@ -37,9 +39,10 @@ export function AgendaList({ agenda, barberName, businessName, dayLabel, cashEna
           businessName={businessName}
           dayLabel={dayLabel}
           cashEnabled={cashEnabled}
-          armed={armedId === a.id}
+          nowMs={agenda.loadedAt}
           onCharge={onCharge}
           onToggleAttended={onToggleAttended}
+          onCancel={onCancel}
           onDelete={onDelete}
         />
       ))}
