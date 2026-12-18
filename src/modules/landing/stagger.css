@@ -1,0 +1,19 @@
+/*
+ * ESCALONADO DE LA ENTRADA DE LA PORTADA (activo, aprobado).
+ * Solo sobreescribe la animación original, que sigue intacta en src/styles/maqueta.css.
+ * Para volver a la original ("desescalar"): quitar su import en src/app/layout.tsx; este archivo se conserva.
+ *
+ * Idea: que en cada momento el navegador haga menos trabajo, sin cambiar el diseño.
+ */
+
+/* 1) Mientras la tinta tapa la portada, lo que está debajo queda quieto: no se ve y solo consume. */
+#vInicio.intro:not(.go) .mqR,
+#vInicio.intro:not(.go) .lb {
+  animation-play-state: paused;
+}
+
+/* 2) Al destaparse suben las letras (sin cambios) y las fotos aparecen 0,35 s más tarde que antes,
+   cuando las letras ya arrancaron. (El foco de luz que seguía al puntero se quitó de la portada.) */
+#vInicio.go .lbw {
+  animation-delay: calc(var(--d, 0.3s) + 0.35s);
+}

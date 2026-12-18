@@ -1,0 +1,181 @@
+# Requisitos del back (acordados, todavía NO implementados)
+
+## Stack previsto (fuente de verdad)
+- Next.js + TypeScript en Vercel. Supabase (Postgres, Auth, Storage, Realtime) en São Paulo. Dos proyectos de Supabase: pruebas y producción.
+- Correos con **Resend** (SMTP propio; el envío por defecto de Supabase es solo para pruebas). Anti-bot con **Cloudflare Turnstile**.
+- Límite de pedidos (por IP y por teléfono) con **Upstash Redis**: herramienta prevista, a confirmar al implementar.
+- Tareas programadas con **pg_cron de Supabase** (no el cron de Vercel).
+- Migraciones SQL versionadas en el repo.
+
+## Modelo de negocio: una app, varias barberías (multi-barbería)
+- La misma app se vende a varias barberías con **mensualidad**. Cada barbería tiene su propio enlace.
+- Solo tienen acceso las barberías que están al día con el pago.
+- Todas las tablas llevan el identificador de la barbería (`tenant_id`) y las reglas RLS aíslan los datos: una barbería jamás ve datos de otra. Una sola base compartida.
+- Cada barbería tiene su propia configuración (colores, letras, fotos de inicio, textos, WhatsApp, reglas de reserva).
+- **Módulos activables por barbería** (según lo que contrate): el plan base incluye reservas, agenda, equipo, servicios, negocio y configuración. **Caja, comisiones, adelantos y reportes son un módulo extra, de mayor precio.**
+- Hace falta un **panel de administración de la plataforma** (el tuyo, distinto al del dueño de cada barbería) para crear barberías, activar o suspender el acceso por pago, y activar módulos.
+- **Se construye dentro de la misma app Next.js**, en una ruta protegida solo para admins de plataforma. No es el panel de Supabase, que es una herramienta de desarrollo.
+- Hay **3 admins de plataforma** (vos y tus compañeros), cada uno con su usuario. **Siempre tiene que haber al menos 2.** Verificación en dos pasos **obligatoria** para ellos (decisión tomada), porque pueden suspender a todas las barberías.
+- Se sugiere una **barbería demo** con todos los módulos activos para presentaciones.
+- Los límites (por ejemplo, 2 turnos activos por teléfono) se cuentan **dentro de cada barbería**, no entre barberías.
+- Una cuenta de panel pertenece a una sola barbería.
+- **Falta de pago:** **2 días de gracia** y luego se corta el plan. Los días de gracia los configura el admin de plataforma desde su panel (valor general, con posibilidad de ajustarlo por barbería).
+- Cada barbería tiene una fecha "activa hasta". Una tarea programada diaria revisa los estados: al vencer pasa a gracia (aviso en el panel del dueño) y pasados los días de gracia queda suspendida. Al suspender: la página pública muestra "no disponible", el panel del dueño solo muestra el aviso para regularizar, los datos y turnos ya tomados no se borran, y al pagar se reactiva.
+- **Cobro:** empezar manual (el admin actualiza la fecha "activa hasta"). Pasarela automática más adelante.
+
+### Subdominios y dominio
+- **Un dominio propio** (todavía no está comprado y el nombre de la app está pendiente). La app sigue desplegada en Vercel con Supabase; el dominio solo apunta ahí.
+- Un **dominio comodín** (`*.dominio`) atiende a todas las barberías: el alta de una barbería es una fila en la base y su dirección (`filo.dominio`) ya funciona. Más adelante, dominio propio por barbería si lo piden.
+- La app lee el subdominio para saber de qué barbería se trata, y todas las consultas se filtran por ella. Las reservas de una barbería nunca se mezclan con las de otra.
+- **La resolución de la barbería (por host, por ruta o por variable de entorno) se concentra en un único lugar del código.**
+- Mientras no haya dominio: en local, `filo.localhost:3000`; en despliegues de prueba, la barbería se resuelve por ruta (`/b/<slug>`) o por variable de entorno.
+- Staging con dominio aparte: `*.staging.<dominio>`.
+- El dominio propio hace falta **antes de trabajar correos y login** (Resend necesita dominio verificado) y antes de la barbería piloto.
+- **Nombre (slug) de la barbería:** minúsculas, números y guiones, de 3 a 30 caracteres, único, con lista de nombres prohibidos (`www`, `admin`, `api`, `app`, `soporte`, `staging`, `mail`, `plataforma`, etc.). Se trata como definitivo.
+- Los correos salen desde el dominio de la plataforma, con el nombre de la barbería como remitente.
+
+### Modo soporte
+- Los admins de plataforma pueden entrar al panel de cualquier barbería para dar soporte (decisión tomada). Se entra desde el panel de plataforma.
+- **Solo lectura por defecto**, con cartel visible de "modo soporte". La edición se activa a propósito.
+- Se guarda un **registro mínimo del ingreso** (quién, cuándo, a qué barbería). **No se registran los cambios**: no es una auditoría.
+
+## Roles
+- **cliente**: sin login. Solo reserva. Solo ve lo público (servicios, barberos, horarios libres).
+- **barber**: con login. Solo ve su agenda y lo propio.
+- **owner**: con login. Administrador de su barbería. Puede haber más de uno. Normalmente el dueño es también quien cobra.
+- **cajero**: se agrega **después**, solo si un cliente lo pide (normalmente hay uno o ninguno por barbería; el dueño suele ser el cajero). No se desarrolla ahora.
+- **admin de plataforma**: vos. Fuera del alcance de cada barbería.
+- El rol es un dato del usuario (perfil), no está fijo en el código. El owner crea las cuentas de los demás usuarios de su barbería.
+- **Alta de barberos:** el dueño crea el usuario con el correo personal del barbero. El barbero recibe una invitación por correo y elige su contraseña. Para esto hace falta Resend con dominio verificado.
+- **Solo el owner** cambia precios, servicios, categorías, barberos, horarios, negocio y configuración.
+
+### Cuentas
+- **Recuperación de contraseña:** con Supabase Auth y el SMTP propio.
+- **Barbero que se va:** se **desactiva, no se borra**. No entra, no recibe reservas nuevas y su historial queda. Antes de desactivarlo se muestran sus turnos futuros para reasignarlos o cancelarlos.
+- **No se puede desactivar al último owner** de una barbería.
+- **Owner que pierde el acceso** o el dispositivo de la verificación en dos pasos: un admin de plataforma lo restablece, verificando la identidad por otro canal.
+
+## Permisos del barbero
+- Puede: ver SU agenda, marcar turnos como **atendido** o **no se presentó**, ver el teléfono del cliente, enviar el recordatorio por WhatsApp.
+- Puede ver en SOLO LECTURA su propia caja, sus comisiones y sus adelantos (si la barbería tiene el módulo de caja). Nunca los de sus compañeros.
+- NO puede: registrar cobros, cargar turnos de mostrador, ver nada de otros barberos, ni editar servicios, equipo, negocio o configuración.
+- Las restricciones van en el back y en la base de datos (RLS). Ocultar pestañas en la pantalla no cuenta como seguridad: la API no debe devolver datos ajenos.
+
+## Reservas del cliente
+- Se validan en el back (nunca escritura directa del cliente a la base). Las claves privadas de Supabase solo viven en el servidor, jamás llegan al navegador.
+- **Concurrencia:** si 5 clientes piden el mismo horario, gana la primera solicitud que llega y las demás reciben "horario ocupado". Se garantiza en la base con una restricción de exclusión (rango de tiempo por barbero), no solo en el código.
+- **Solapamientos:** se bloquean también. Ejemplo: un corte de 60 min de Nicolás a las 17:00 deja sin turno disponible a Nicolás a las 17:30. La restricción solo cuenta turnos activos (en espera no vencida, confirmado, atendido); un turno cancelado o una espera vencida libera el horario. **Atendido sigue contando** en la exclusión.
+- **Antiabuso:** límite de pedidos por IP y por teléfono (Upstash), control anti-bot invisible (Cloudflare Turnstile o similar), y **máximo 2 turnos activos por teléfono**.
+- **No** se verifica el teléfono con código (decisión tomada).
+
+### Reserva temporal de 5 minutos
+Al elegir el horario queda "en espera" mientras el cliente completa sus datos. Si no confirma en 5 minutos, se libera sola. Dos mecanismos:
+1. **La garantía:** al reservar, **en la misma transacción**, se marcan como vencidas las esperas expiradas de ese barbero antes de intentar tomar el horario. (Una restricción de exclusión no puede depender de la hora actual, por eso hace falta este paso.)
+2. **La limpieza:** `pg_cron` de Supabase, **cada minuto**. No se usa el cron de Vercel.
+
+Las consultas de horarios libres ignoran las esperas vencidas.
+
+### Límite de turnos activos por teléfono (máximo 2)
+- **Cuentan:** los turnos confirmados que no terminaron y las esperas no vencidas.
+- **No cuentan:** atendidos, no se presentó, cancelados ni vencidos.
+- El teléfono se **normaliza** (solo dígitos, con código de país) antes de contar.
+- La exclusión de solapamientos y este límite son reglas distintas: la exclusión sigue contando atendidos.
+
+### Reglas de reserva (configurables por el dueño)
+- **Anticipación mínima: 45 minutos.** Un turno tiene que empezar al menos 45 min después de la hora actual. Ejemplo: a las 18:00 no se puede reservar para las 18:30, pero sí para las 18:45. Para que 18:45 exista como horario, la grilla de horarios tiene que ser de 15 min (hoy en la maqueta es de 30 min). **La grilla pasa a 15 min** (decisión tomada), configurable por barbería. Se ofrecen los 4 horarios de cada hora (:00, :15, :30, :45); a medida que se toman turnos, los horarios que quedan solapados dejan de mostrarse.
+- **Anticipación máxima:** entre 30 y 60 días (valor inicial sugerido: 30).
+- **Pausa entre turnos** para limpieza: **interna**, no se informa al cliente. Valor inicial por barbería, **ajustable por barbero**. Se suma al final del turno (entra en el rango que bloquea la base). Con la grilla de 15 min solo tiene sentido 0 o múltiplos de 15. **Valor por defecto: 0.**
+
+### "El primero libre"
+- Por defecto se elige el **barbero menos cargado del día** (cantidad de turnos); los empates se resuelven por orden.
+- El dueño puede cambiar el criterio a un **orden de barberos que él define**.
+- La elección es **atómica**: el servidor prueba barbero por barbero hasta que la base acepte uno.
+- El cliente ve qué barbero le tocó al confirmar.
+
+### Varios servicios por turno
+El turno guarda una **copia de cada servicio** (nombre, precio y duración de ese momento), más el **total** y la **duración sumada**.
+
+### Días sin atención
+- Los días y horarios de cada barbero (por ejemplo, el domingo cerrado) se mantienen en Equipo.
+- Se agrega una tabla de **cierres**: feriados, vacaciones o un día puntual, para toda la barbería o para un barbero, con rango de fechas y motivo.
+- **Feriados de Paraguay:** se carga **una sola vez** una lista de referencia, **sin mantenimiento anual a cargo de la plataforma**. No se inventan fechas: la lista (o la fuente oficial) la aporta el usuario antes de cargarla.
+- **Cada dueño decide día por día qué abre y qué no** (incluso abrir feriados, Semana Santa o domingos). **Un feriado queda cerrado por defecto** hasta que el dueño lo abra.
+- Los horarios en días de cierre no se ofrecen ni se pueden reservar, y el back lo valida.
+
+## Cancelar y reprogramar (cliente, sin login)
+- Cada turno genera un enlace único, largo y aleatorio: `…/turno/<código>`. En la base solo se guarda su hash, no el código. **El enlace apunta al turno, no a la fecha: se conserva al reprogramar.**
+- **Pantalla de confirmación:** siempre muestra el enlace con botón Copiar, y un aviso: "Si querés recibirlo por correo, ingresá tu correo".
+- **Correo (opcional):** el cliente escribe su correo y el servidor le envía el enlace. El correo **no se guarda**: se usa para ese envío y se descarta. Necesita el dominio propio verificado para que no caiga en spam.
+- **WhatsApp a la barbería (opcional, ya existente):** el mensaje que el cliente decide enviar a la barbería incluye también el enlace, así queda guardado en su propio chat. Si no toca ese botón, no se envía nada y el enlace igual se muestra en pantalla.
+- Sin API de Meta por ahora: no se envía nada por WhatsApp de forma automática.
+- **Si pierde el enlace:** no hay búsqueda por teléfono (sin verificar el teléfono, cualquiera cancelaría turnos ajenos). Escribe a la barbería y el dueño cancela o reprograma desde el panel.
+- **La página del enlace** muestra servicio, barbero, día y hora, y los botones Cancelar y Reprogramar. No muestra teléfono ni datos de otros. No se indexa en buscadores, no filtra el código a otros sitios, tiene límite de intentos y deja de servir pasada la hora del turno.
+- **Cancelar:** permitido si **(inicio − ahora ≥ 1 hora) o (ahora − creado ≤ 10 minutos)**. Es decir: hasta 1 hora antes del turno, o durante los 10 minutos posteriores a haber reservado aunque falte menos de 1 hora. Pasado eso, escribe a la barbería. Un turno cancelado libera el horario enseguida.
+- **Reprogramar:** mismo límite que cancelar, **hasta 1 hora antes del turno original**. El nuevo horario cumple las reglas de siempre (45 min de anticipación, máximo de días, mismos servicios). Es atómico: se toma el horario nuevo y recién ahí se libera el viejo; si el nuevo ya se ocupó, conserva el suyo. **Máximo 2 reprogramaciones por turno.**
+- **"No se presentó":** lo marca el barbero (o el dueño).
+
+## Estado del turno, cobro y caja
+- **Estados del turno:** en espera, confirmado, atendido, no se presentó, cancelado. **"Cobrado" no es un estado.**
+- **El cobro es un movimiento de venta de caja vinculado al turno**, y solo existe con el módulo de caja. Lo registra el dueño (o el cajero, cuando exista).
+- La agenda muestra "cobrado" si el turno tiene una **venta vigente**. Si la venta se anula, el turno sigue atendido y vuelve a figurar sin cobrar.
+- Al cobrar un turno **confirmado**, pasa solo a **atendido**. Un turno **cancelado** o **no presentado** no se puede cobrar.
+- **Plan base (sin módulo de caja):** el barbero marca atendido y no hay cobros.
+- Los movimientos de caja **no se borran: se anulan**. La propia fila guarda **fecha y motivo** de la anulación. Quedan guardados pero no suman en totales ni reportes.
+- Caja, comisiones, adelantos y reportes son un **módulo extra** con mayor mensualidad. **No viene en el plan base**: la barbería final no lo ve ni en pantalla ni en la API, salvo que lo contrate.
+- En la **maqueta** sí está visible, para presentarla a clientes. En producción lo tendrán activo los usuarios del equipo (3 personas) y las barberías que paguen el módulo.
+- Se define más adelante: reportes, y si ese módulo incluye registro de auditoría (en el plan base no hay auditoría).
+
+## Feed de actividad del panel
+- Lista **operativa del día**, calculada a partir de turnos y movimientos de caja. **Sin tabla de registro propia.**
+- No incluye entradas tipo "guardó cambios" (eso sería auditoría).
+- El barbero ve solo la suya.
+- Si la barbería no tiene el módulo de caja, el feed **no muestra** cobros, gastos ni adelantos.
+
+## Notificaciones por nuevas reservas
+- **Correo al dueño** por cada reserva (también reprogramaciones y cancelaciones). El barbero puede recibir las suyas.
+- Cada usuario elige: un correo por reserva o un resumen diario, para no saturar la bandeja.
+- **En el panel, en tiempo real** (Supabase Realtime): el turno aparece solo en la agenda del barbero, con aviso sonoro opcional. Solo funciona con la pestaña abierta.
+- **Primera etapa:** solo correo y tiempo real en el panel.
+- **Fase posterior (mucho más adelante):** notificaciones push del navegador, instalando el panel en el celular como PWA. Se envían desde el servidor, no desde Supabase directamente. En iPhone requiere instalar la PWA en la pantalla de inicio.
+- Sin API de Meta: no hay avisos por WhatsApp.
+
+## Login del panel
+- Admins de plataforma: verificación en dos pasos **obligatoria**.
+- Correo y contraseña. **Sin inicio de sesión con Google** (decisión tomada).
+- Verificación en dos pasos **opcional** para dueño y barberos: la activa cada uno.
+- Solo entran cuentas creadas por el dueño; nadie se registra solo.
+
+## Velocidad y escala
+- Hasta 150-200 personas navegando a la vez por barbería.
+- Datos públicos (servicios, categorías, barberos, textos) en caché por unos minutos.
+- Horarios libres: caché mínimo o ninguno, consulta liviana con índices por barbero y fecha.
+- Pooler de conexiones de Supabase (serverless).
+- Fotos en Storage, achicadas y servidas por CDN.
+- Listas largas (caja, reportes, historial) con paginado y rangos de fecha.
+
+## Seguridad de datos
+- RLS en todas las tablas; la caja, comisiones y adelantos del barbero salen de vistas filtradas por su id.
+- La API de horarios libres devuelve solo intervalos ocupado/libre, sin nombres ni teléfonos.
+- "Atendido" y "no se presentó" los marca el barbero; los cobros los registra solo el dueño.
+- Cada servicio del turno guarda su nombre, precio y duración al reservar, así los cambios o borrados posteriores no alteran el historial.
+- Datos personales mínimos: nombre y teléfono; el correo, solo si el cliente lo da, y no se guarda.
+- Horas guardadas con zona horaria (America/Asuncion).
+- Encabezados de seguridad, respaldos automáticos de la base con prueba de restauración.
+- **No** habrá registro de auditoría en el plan base (decisión tomada). La única excepción es el registro mínimo de ingresos en modo soporte (ver arriba).
+
+## Flujo de trabajo del repositorio
+- Ramas: `main` (producción, no se toca salvo hotfix urgente), `develop` (pruebas) y ramas de trabajo cortas.
+- Se trabaja en la rama de trabajo, se lleva a `develop`, se prueba y recién ahí se lleva a `main`.
+- **Excepción inicial:** el contexto inicial (`.gitignore`, `CLAUDE.md`, `docs/`, `maqueta/`) va directo en `develop`, porque es solo documentación. **Desde el paso 1 del plan, siempre en ramas de trabajo.**
+- La `maqueta/` (raíz del repo, con `index.html` e `img/`) queda como referencia hasta terminar la migración.
+- Idea a desarrollar: cada rama con su entorno (Vercel y Supabase de pruebas y de producción).
+- Si hace falta, se crean ramas cortas para hotfix, partiendo de `main`, y luego se llevan también a `develop`.
+- Objetivo: salir al mercado bien pulido, con pruebas de carga y de concurrencia antes del lanzamiento.
+
+## Pendientes
+- **Feriados de Paraguay:** el usuario aporta la lista o la fuente oficial antes de cargarla.
+- **Dominio y nombre de la app:** sin comprar ni definir. Bloquea correos, login y barbería piloto.
+- Qué incluye exactamente el módulo de caja (auditoría, reportes).
+
+## Repositorio
+- GitHub: `jotasocietypy/barberia-app` (ramas `main`, `develop` y de trabajo).
