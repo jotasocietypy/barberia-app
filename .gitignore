@@ -1,0 +1,8 @@
+.idea/
+
+# Secretos y dependencias
+.env*
+!.env.example
+node_modules/
+.next/
+*.tsbuildinfo

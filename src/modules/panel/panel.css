@@ -1,0 +1,94 @@
+/*
+ * Ajustes del panel sobre la maqueta (src/styles/maqueta.css no se toca).
+ *
+ * 1) Tarjetas parejas (Resumen y Configuración).
+ * En la maqueta cada tarjeta medía lo que su contenido (`.adm2{align-items:start}`), y una fila con
+ * tarjetas de alturas distintas se veía descuidada. Con `.adm2.cardsEq` las tarjetas de una misma fila
+ * miden lo mismo y el contenido se acomoda adentro.
+ */
+.adm2.cardsEq {
+  align-items: stretch;
+  /* Hasta 3 columnas, de 300 px como mínimo (en la maqueta, 340): así las tres tarjetas entran
+     en una sola fila también en pantallas medianas, y no queda una suelta abajo. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(300px, (100% - 32px) / 3)), 1fr));
+}
+.adm2.cardsEq > .card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cuerpo de la tarjeta: ocupa el alto que sobra. Con `.scroll`, una lista larga se desplaza
+   dentro de la tarjeta en vez de estirar toda la fila. */
+.adm2.cardsEq .cBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.adm2.cardsEq .cBody.scroll {
+  max-height: 460px;
+  overflow-y: auto;
+}
+
+/* Mensaje de lista vacía, centrado en la tarjeta. */
+.adm2.cardsEq .cEmpty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px 0;
+  text-align: center;
+}
+
+/* Configuración: los campos van uno debajo del otro y la vista previa crece para llenar la tarjeta. */
+.adm2.cardsEq > .card > .aBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.adm2.cardsEq .fPrev {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.adm2.cardsEq .lPrev {
+  flex: 1;
+  align-content: center;
+}
+
+/* Configuración: "Fotos de inicio" ocupa una fila entera, con las 4 fotos en línea si entran.
+   Así no estira a la tarjeta que le toque al lado. */
+.adm2.cardsEq > .cvCard {
+  grid-column: 1 / -1;
+}
+.adm2.cardsEq > .cvCard .covG {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 130px), 1fr));
+}
+
+/*
+ * 2) Agenda: calendario de mes a todo el ancho de la lista de turnos (reemplaza a la tira de 14 días).
+ * En la maqueta medía 420 px como máximo y los días eran cuadrados; a todo el ancho serían enormes,
+ * así que acá tienen un alto fijo.
+ */
+.agCal {
+  margin-bottom: 20px;
+}
+#pCal.cal {
+  max-width: none;
+}
+#pCal:not(.clo) {
+  animation: calIn 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#pCal .calG {
+  gap: 6px;
+}
+#pCal .calG button {
+  aspect-ratio: auto;
+  height: 52px;
+}
+@media (max-width: 640px) {
+  #pCal .calG button {
+    height: 42px;
+  }
+}
