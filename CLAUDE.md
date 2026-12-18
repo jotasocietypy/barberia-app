@@ -46,6 +46,7 @@ Estado de la interfaz (paso actual, desplegables abiertos, elecciones), formato 
 8. Barbería piloto.
 
 ## Decisiones clave (detalle en docs/REQUISITOS-BACKEND.md)
+- ⚠️ **El token de sesión NUNCA se guarda en `localStorage` ni `sessionStorage` del front.** La sesión la maneja el back con una cookie `HttpOnly` + `Secure`. Ojo: el cliente de Supabase para el navegador usa `localStorage` por defecto; usar `@supabase/ssr` del lado del servidor. Regla fija al principio de `docs/REQUISITOS-BACKEND.md`.
 - Roles: cliente (sin login), barber, owner, admin de plataforma (3 personas, con verificación en dos pasos obligatoria). Cajero: más adelante, solo si lo piden.
 - Grilla de horarios de 15 minutos; anticipación mínima de 45 minutos; pausa de limpieza interna; cancelar hasta 1 hora antes (o dentro de los 10 minutos de haber reservado); máximo 2 turnos activos por teléfono y 2 reprogramaciones por turno.
 - Estados del turno: en espera, confirmado, atendido, no se presentó, cancelado. "Cobrado" no es un estado: es una venta de caja vinculada al turno (solo con el módulo de caja).

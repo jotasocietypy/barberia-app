@@ -1,11 +1,25 @@
 # Requisitos del back (acordados, todavía NO implementados)
 
+> ## ⚠️ REGLA FIJA: EL TOKEN DE SESIÓN NUNCA VA EN EL `localStorage`
+> **Decisión tomada, no se negocia.** Aplica a todos los roles (dueño, barbero, admin de plataforma).
+> - El token de sesión y el de renovación **NO** se guardan en `localStorage`, `sessionStorage` ni en ningún lugar que pueda leer el JavaScript de la página.
+> - La sesión la maneja **el back**: el inicio de sesión, la renovación y el cierre pasan por el servidor de Next.js (acciones de servidor y rutas de API), y la sesión viaja en una **cookie `HttpOnly` + `Secure` + `SameSite=Lax`**. El navegador la manda sola, pero el código de la página no puede leerla.
+> - **Cuidado con Supabase:** su librería para el navegador guarda la sesión en `localStorage` **por defecto**. No se usa para iniciar sesión desde el navegador. Se usa `@supabase/ssr` del lado del servidor, con las cookies configuradas como `HttpOnly`.
+> - **Por qué:** si se cuela código en la página (XSS, una extensión, una librería comprometida), puede leer el `localStorage` y robar la sesión. Una cookie `HttpOnly` no se puede leer desde la página.
+> - **A resolver en el paso 5:** la agenda en tiempo real (Realtime) necesita un token en el navegador. Las opciones son un token de vida corta que viva solo en memoria, o pasar los avisos por el servidor. **Nunca en `localStorage`.**
+> - Los datos de prueba del paso 1 (`filo.mock.*` en `localStorage`) no son sesiones y desaparecen al conectar el back real.
+
 ## Stack previsto (fuente de verdad)
 - Next.js + TypeScript en Vercel. Supabase (Postgres, Auth, Storage, Realtime) en São Paulo. Dos proyectos de Supabase: pruebas y producción.
 - Correos con **Resend** (SMTP propio; el envío por defecto de Supabase es solo para pruebas). Anti-bot con **Cloudflare Turnstile**.
 - Límite de pedidos (por IP y por teléfono) con **Upstash Redis**: herramienta prevista, a confirmar al implementar.
 - Tareas programadas con **pg_cron de Supabase** (no el cron de Vercel).
 - Migraciones SQL versionadas en el repo.
+- **Alternativas evaluadas y descartadas** (decisión tomada, 2026-12-18): **Django** (necesita un servidor propio y alguien que lo opere; Vercel no sirve para tiempo real; el aislamiento entre barberías quedaría en el código y no en la base) y **Keycloak** (otro servidor propio que mantener; Supabase Auth ya resuelve login, correos de invitación y 2FA). Motivo principal: deploy simple y rápido (git push → Vercel) y poder sumar barberías sin tocar infraestructura.
+- **Desarrollo de la base en local** (decisión tomada): CLI de Supabase + Docker Desktop. Cada desarrollador tiene su propia base local, que se crea y se borra con un comando; las migraciones viven en `supabase/migrations/` y se suben después al proyecto de pruebas (y de ahí a producción). Los datos de ejemplo de la maqueta pasan a ser la semilla (`seed`) de la base local.
+- **Un solo botón para levantar todo** (decisión tomada, **hecho en el paso 2**: `scripts/ensure-db.mjs`; si Docker no está instalado avisa y sigue, salvo con `--required`): las configuraciones `.run` de PyCharm (Dev y Producción local) abren Docker Desktop si está cerrado, esperan a que el motor responda, levantan la base local de Supabase y recién después la app. Debe funcionar igual en la PC de cualquier compañero, sin rutas fijas de instalación.
+- **Orden de trabajo con la base (decisión tomada):** se trabaja **solo en local** (base de Docker) hasta que toda la app esté conectada a ella; recién entonces se prueba todo junto y se suben las migraciones al proyecto de pruebas de la nube (`supabase link` + `db push`, parado en `develop`). Mientras no se haya subido ninguna, las migraciones se pueden editar (cada uno corre `npm run db:reset`); **desde la primera subida, solo migraciones nuevas**. Recomendado: una subida corta de verificación antes de cerrar el paso 3, para detectar diferencias de la nube (versión de Postgres, Auth, correo, `pg_cron`).
+- La cuenta de Supabase y los proyectos (pruebas y producción) los crea el usuario antes de empezar el paso 2. Las claves van en `.env.local` de cada uno, nunca en el repo ni en el chat.
 
 ## Modelo de negocio: una app, varias barberías (multi-barbería)
 - La misma app se vende a varias barberías con **mensualidad**. Cada barbería tiene su propio enlace.
@@ -43,7 +57,7 @@
 - **cliente**: sin login. Solo reserva. Solo ve lo público (servicios, barberos, horarios libres).
 - **barber**: con login. Solo ve su agenda y lo propio.
 - **owner**: con login. Administrador de su barbería. Puede haber más de uno. Normalmente el dueño es también quien cobra.
-- **cajero**: se agrega **después**, solo si un cliente lo pide (normalmente hay uno o ninguno por barbería; el dueño suele ser el cajero). No se desarrolla ahora.
+- **cajero**: se agrega **después**, solo si un cliente lo pide (normalmente hay uno o ninguno por barbería; el dueño suele ser el cajero). No se desarrolla ahora, **pero la base ya está preparada** (decisión tomada): los roles y sus permisos son **datos** (`roles`, `permissions`, `role_permissions`) y las reglas de seguridad preguntan por permisos, no por nombres de rol. Agregar el cajero u otro rol es una migración de solo inserts, sin tocar tablas ni políticas. Ver `docs/MODELO-DE-DATOS.md`.
 - **admin de plataforma**: vos. Fuera del alcance de cada barbería.
 - El rol es un dato del usuario (perfil), no está fijo en el código. El owner crea las cuentas de los demás usuarios de su barbería.
 - **Alta de barberos:** el dueño crea el usuario con el correo personal del barbero. El barbero recibe una invitación por correo y elige su contraseña. Para esto hace falta Resend con dominio verificado.
@@ -55,8 +69,12 @@
 - **No se puede desactivar al último owner** de una barbería.
 - **Owner que pierde el acceso** o el dispositivo de la verificación en dos pasos: un admin de plataforma lo restablece, verificando la identidad por otro canal.
 
+## Agenda: días pasados
+- La agenda del panel permite elegir **días pasados**, no solo de hoy en adelante (decisión tomada). El dueño ve todos los barberos; el barbero, solo lo suyo.
+- **Acciones sobre un turno de un día pasado** (decisión tomada): **sí** marcar atendido / no se presentó (el barbero se suele olvidar y lo hace al día siguiente) y **sí** cobrar (la venta se registra con la fecha real en que se cobra). **No** eliminar/cancelar el turno (ya es historial; si fue un error se marca "no se presentó") y **no** cargar turnos de mostrador en una fecha pasada. Lo aplica el servidor en el paso 3.
+
 ## Permisos del barbero
-- Puede: ver SU agenda, marcar turnos como **atendido** o **no se presentó**, ver el teléfono del cliente, enviar el recordatorio por WhatsApp.
+- Puede: ver SU agenda (también días pasados), marcar turnos como **atendido** o **no se presentó**, ver el teléfono del cliente, enviar el recordatorio por WhatsApp.
 - Puede ver en SOLO LECTURA su propia caja, sus comisiones y sus adelantos (si la barbería tiene el módulo de caja). Nunca los de sus compañeros.
 - NO puede: registrar cobros, cargar turnos de mostrador, ver nada de otros barberos, ni editar servicios, equipo, negocio o configuración.
 - Las restricciones van en el back y en la base de datos (RLS). Ocultar pestañas en la pantalla no cuenta como seguridad: la API no debe devolver datos ajenos.
@@ -98,7 +116,7 @@ El turno guarda una **copia de cada servicio** (nombre, precio y duración de es
 ### Días sin atención
 - Los días y horarios de cada barbero (por ejemplo, el domingo cerrado) se mantienen en Equipo.
 - Se agrega una tabla de **cierres**: feriados, vacaciones o un día puntual, para toda la barbería o para un barbero, con rango de fechas y motivo.
-- **Feriados de Paraguay:** se carga **una sola vez** una lista de referencia, **sin mantenimiento anual a cargo de la plataforma**. No se inventan fechas: la lista (o la fuente oficial) la aporta el usuario antes de cargarla.
+- **Feriados de Paraguay:** se carga **una sola vez** una lista de referencia, **sin mantenimiento anual a cargo de la plataforma**. No se inventan fechas: la lista la aporta el usuario. **Cargada la de 2027** (13 feriados, migración `holidays_2027`); para otro año se agrega otra migración con la lista que aporte el usuario.
 - **Cada dueño decide día por día qué abre y qué no** (incluso abrir feriados, Semana Santa o domingos). **Un feriado queda cerrado por defecto** hasta que el dueño lo abra.
 - Los horarios en días de cierre no se ofrecen ni se pueden reservar, y el back lo valida.
 
@@ -144,6 +162,7 @@ El turno guarda una **copia de cada servicio** (nombre, precio y duración de es
 - Correo y contraseña. **Sin inicio de sesión con Google** (decisión tomada).
 - Verificación en dos pasos **opcional** para dueño y barberos: la activa cada uno.
 - Solo entran cuentas creadas por el dueño; nadie se registra solo.
+- **La sesión se guarda en el back (cookie `HttpOnly`), NUNCA en el `localStorage` del front.** Ver la regla fija al principio de este archivo.
 
 ## Velocidad y escala
 - Hasta 150-200 personas navegando a la vez por barbería.
@@ -173,7 +192,7 @@ El turno guarda una **copia de cada servicio** (nombre, precio y duración de es
 - Objetivo: salir al mercado bien pulido, con pruebas de carga y de concurrencia antes del lanzamiento.
 
 ## Pendientes
-- **Feriados de Paraguay:** el usuario aporta la lista o la fuente oficial antes de cargarla.
+- **Feriados 2028 en adelante:** el usuario aporta la lista del año que corresponda.
 - **Dominio y nombre de la app:** sin comprar ni definir. Bloquea correos, login y barbería piloto.
 - Qué incluye exactamente el módulo de caja (auditoría, reportes).
 
