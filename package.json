@@ -3,14 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/ensure-deps.mjs",
+    "predev": "node scripts/ensure-deps.mjs && node scripts/ensure-db.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "prepreview": "node scripts/ensure-deps.mjs && node scripts/ensure-db.mjs",
     "preview": "next build && next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run lint"
+    "check": "npm run typecheck && npm run lint",
+    "db:up": "node scripts/ensure-db.mjs --required",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "node scripts/ensure-db.mjs --required && supabase db reset",
+    "db:test": "node scripts/ensure-db.mjs --required && supabase test db",
+    "db:types": "supabase gen types typescript --local > src/data/supabase/database.types.ts"
   },
   "dependencies": {
     "next": "^16.5.3",
@@ -23,6 +30,7 @@
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "supabase": "^3.7.0",
     "typescript": "^5.9.3"
   },
   "engines": {
