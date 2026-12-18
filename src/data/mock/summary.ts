@@ -26,7 +26,7 @@ export async function getDaySummary(date: DateKey): Promise<DaySummary> {
   const t = now();
   const isAttended = (a: AgendaItem) => a.status === 'attended';
   const upcoming = items
-    .filter((a) => (a.status === 'pending' || a.status === 'confirmed') && endMs(a) > t)
+    .filter((a) => a.status === 'confirmed' && endMs(a) > t)
     .slice(0, 5);
   const byBarber: BarberDayRow[] = team()
     .filter((b) => b.active || items.some((a) => a.barberId === b.id))

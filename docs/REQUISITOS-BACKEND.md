@@ -82,19 +82,18 @@
 ## Reservas del cliente
 - Se validan en el back (nunca escritura directa del cliente a la base). Las claves privadas de Supabase solo viven en el servidor, jamás llegan al navegador.
 - **Concurrencia:** si 5 clientes piden el mismo horario, gana la primera solicitud que llega y las demás reciben "horario ocupado". Se garantiza en la base con una restricción de exclusión (rango de tiempo por barbero), no solo en el código.
-- **Solapamientos:** se bloquean también. Ejemplo: un corte de 60 min de Nicolás a las 17:00 deja sin turno disponible a Nicolás a las 17:30. La restricción solo cuenta turnos activos (en espera no vencida, confirmado, atendido); un turno cancelado o una espera vencida libera el horario. **Atendido sigue contando** en la exclusión.
+- **Solapamientos:** se bloquean también. Ejemplo: un corte de 60 min de Nicolás a las 17:00 deja sin turno disponible a Nicolás a las 17:30. La restricción solo cuenta turnos activos (confirmado, atendido); un turno cancelado o que no se presentó libera el horario. **Atendido sigue contando** en la exclusión.
 - **Antiabuso:** límite de pedidos por IP y por teléfono (Upstash), control anti-bot invisible (Cloudflare Turnstile o similar), y **máximo 2 turnos activos por teléfono**.
 - **No** se verifica el teléfono con código (decisión tomada).
 
-### Reserva temporal de 5 minutos
-Al elegir el horario queda "en espera" mientras el cliente completa sus datos. Si no confirma en 5 minutos, se libera sola. Dos mecanismos:
-1. **La garantía:** al reservar, **en la misma transacción**, se marcan como vencidas las esperas expiradas de ese barbero antes de intentar tomar el horario. (Una restricción de exclusión no puede depender de la hora actual, por eso hace falta este paso.)
-2. **La limpieza:** `pg_cron` de Supabase, **cada minuto**. No se usa el cron de Vercel.
-
-Las consultas de horarios libres ignoran las esperas vencidas.
+### Sin reserva temporal: el horario se toma al confirmar (decisión tomada, paso 3)
+- **No se aparta nada al elegir el horario**, por más que el cliente tarde en completar sus datos: el horario queda libre para todos hasta que alguien toca **Confirmar**. Gana el primero que confirma; a los demás les sale "Ese horario se acaba de ocupar. Elegí otro." (Reemplaza la idea anterior de una espera de 5 minutos: así además un bot no puede bloquear horarios eligiéndolos sin confirmar.)
+- Por eso **no existe el estado "en espera"** ni hace falta la limpieza cada minuto con `pg_cron`.
+- Reservar es **una sola operación atómica** (`create_booking`): valida, controla el límite por teléfono y toma el horario. Si 5 personas confirman el mismo horario a la vez, gana una sola (probado).
+- El **código del enlace** lo genera el servidor (20 caracteres aleatorios) al reservar. A la base solo llega su hash.
 
 ### Límite de turnos activos por teléfono (máximo 2)
-- **Cuentan:** los turnos confirmados que no terminaron y las esperas no vencidas.
+- **Cuentan:** los turnos confirmados que no terminaron.
 - **No cuentan:** atendidos, no se presentó, cancelados ni vencidos.
 - El teléfono se **normaliza** (solo dígitos, con código de país) antes de contar.
 - La exclusión de solapamientos y este límite son reglas distintas: la exclusión sigue contando atendidos.
@@ -131,9 +130,12 @@ El turno guarda una **copia de cada servicio** (nombre, precio y duración de es
 - **Cancelar:** permitido si **(inicio − ahora ≥ 1 hora) o (ahora − creado ≤ 10 minutos)**. Es decir: hasta 1 hora antes del turno, o durante los 10 minutos posteriores a haber reservado aunque falte menos de 1 hora. Pasado eso, escribe a la barbería. Un turno cancelado libera el horario enseguida.
 - **Reprogramar:** mismo límite que cancelar, **hasta 1 hora antes del turno original**. El nuevo horario cumple las reglas de siempre (45 min de anticipación, máximo de días, mismos servicios). Es atómico: se toma el horario nuevo y recién ahí se libera el viejo; si el nuevo ya se ocupó, conserva el suyo. **Máximo 2 reprogramaciones por turno.**
 - **"No se presentó":** lo marca el barbero (o el dueño).
+- **Desde el panel** (implementado en el paso 3, con la sesión de la persona y su permiso): el dueño **carga turnos de mostrador** (sin anticipación mínima, nunca en el pasado, sin límite por teléfono, teléfono opcional), **cancela** (`appointments.cancel`; el horario y el barbero quedan libres enseguida), **reprograma** (`appointments.reschedule`, permiso nuevo del dueño; no gasta las 2 reprogramaciones del cliente) y **elimina** (`appointments.delete`, permiso nuevo del dueño).
+- **Eliminar un turno** (decisión tomada, paso 3): **solo se pueden eliminar turnos cancelados**. En la agenda, un turno confirmado tiene el botón **Cancelar** (con aviso de confirmación); el cancelado se ve tenue y tachado y tiene el botón **Eliminar**, que pregunta "¿Seguro que querés eliminar el turno? No vas a poder recuperarlo.". Un turno cancelado de un día pasado también se puede eliminar. Si el turno tuvo movimientos de caja, no se elimina (la caja no pierde historia).
+- **Turno que ya empezó** (decisión del paso 3, extiende la de días pasados): desde el panel no se cancela ni se reprograma un turno cuya hora ya llegó, aunque sea de hoy; si el cliente no vino, se marca "no se presentó".
 
 ## Estado del turno, cobro y caja
-- **Estados del turno:** en espera, confirmado, atendido, no se presentó, cancelado. **"Cobrado" no es un estado.**
+- **Estados del turno:** confirmado, atendido, no se presentó, cancelado (sin "en espera": ver arriba). **"Cobrado" no es un estado.**
 - **El cobro es un movimiento de venta de caja vinculado al turno**, y solo existe con el módulo de caja. Lo registra el dueño (o el cajero, cuando exista).
 - La agenda muestra "cobrado" si el turno tiene una **venta vigente**. Si la venta se anula, el turno sigue atendido y vuelve a figurar sin cobrar.
 - Al cobrar un turno **confirmado**, pasa solo a **atendido**. Un turno **cancelado** o **no presentado** no se puede cobrar.
@@ -192,6 +194,7 @@ El turno guarda una **copia de cada servicio** (nombre, precio y duración de es
 - Objetivo: salir al mercado bien pulido, con pruebas de carga y de concurrencia antes del lanzamiento.
 
 ## Pendientes
+- **Cuentas de servicios externos** (bloquean el cierre del paso 3): Cloudflare Turnstile (anti-bot), Upstash (límite de pedidos por IP) y Resend (correos, necesita el dominio). El código de reservas ya está listo para ponerlos delante, en las rutas del servidor del paso 5.
 - **Feriados 2028 en adelante:** el usuario aporta la lista del año que corresponda.
 - **Dominio y nombre de la app:** sin comprar ni definir. Bloquea correos, login y barbería piloto.
 - Qué incluye exactamente el módulo de caja (auditoría, reportes).

@@ -33,6 +33,7 @@ export function createMockApi(): ApiClient {
     getAgenda: appts.getAgenda,
     getBookedDays: appts.getBookedDays,
     createCounterAppointment: appts.createCounterAppointment,
+    cancelAgendaAppointment: appts.cancelAgendaAppointment,
     deleteAppointment: appts.deleteAppointment,
     setAttended: appts.setAttended,
     getDaySummary: summary.getDaySummary,

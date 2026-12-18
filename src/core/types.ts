@@ -130,7 +130,8 @@ export interface BookingRules {
 
 /* ───────────── Turnos ───────────── */
 
-export type AppointmentStatus = 'pending' | 'confirmed' | 'attended' | 'no_show' | 'cancelled';
+/** Sin "en espera": el horario se toma recién al confirmar (decisión del paso 3). */
+export type AppointmentStatus = 'confirmed' | 'attended' | 'no_show' | 'cancelled';
 export type AppointmentSource = 'online' | 'counter';
 
 /** Copia del servicio al reservar: los cambios posteriores del catálogo no alteran el turno. */

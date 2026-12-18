@@ -51,14 +51,14 @@ isOneToOne: false
                   ]
                 },"appointments": {
                   Row: {
-                    "attended_at": string | null,"barber_id": string,"blocked_until": string,"cancelled_at": string | null,"code_hash": string | null,"created_at": string,"created_by": string | null,"customer_name": string,"customer_phone": string,"customer_whatsapp": string,"ends_at": string,"hold_expires_at": string | null,"id": string,"reschedule_count": number,"rescheduled_at": string | null,"source": string,"starts_at": string,"status": string,"tenant_id": string,"total_minutes": number,"total_price": number,"updated_at": string
+                    "attended_at": string | null,"barber_id": string,"blocked_until": string,"cancelled_at": string | null,"code_hash": string | null,"created_at": string,"created_by": string | null,"customer_name": string,"customer_phone": string,"customer_whatsapp": string,"ends_at": string,"id": string,"reschedule_count": number,"rescheduled_at": string | null,"source": string,"starts_at": string,"status": string,"tenant_id": string,"total_minutes": number,"total_price": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attended_at"?: string | null,"barber_id": string,"blocked_until": string,"cancelled_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_name": string,"customer_phone"?: string,"customer_whatsapp"?: string,"ends_at": string,"hold_expires_at"?: string | null,"id"?: string,"reschedule_count"?: number,"rescheduled_at"?: string | null,"source"?: string,"starts_at": string,"status"?: string,"tenant_id": string,"total_minutes": number,"total_price"?: number,"updated_at"?: string
+                    "attended_at"?: string | null,"barber_id": string,"blocked_until": string,"cancelled_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_name": string,"customer_phone"?: string,"customer_whatsapp"?: string,"ends_at": string,"id"?: string,"reschedule_count"?: number,"rescheduled_at"?: string | null,"source"?: string,"starts_at": string,"status"?: string,"tenant_id": string,"total_minutes": number,"total_price"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "attended_at"?: string | null,"barber_id"?: string,"blocked_until"?: string,"cancelled_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string,"customer_phone"?: string,"customer_whatsapp"?: string,"ends_at"?: string,"hold_expires_at"?: string | null,"id"?: string,"reschedule_count"?: number,"rescheduled_at"?: string | null,"source"?: string,"starts_at"?: string,"status"?: string,"tenant_id"?: string,"total_minutes"?: number,"total_price"?: number,"updated_at"?: string
+                    "attended_at"?: string | null,"barber_id"?: string,"blocked_until"?: string,"cancelled_at"?: string | null,"code_hash"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_name"?: string,"customer_phone"?: string,"customer_whatsapp"?: string,"ends_at"?: string,"id"?: string,"reschedule_count"?: number,"rescheduled_at"?: string | null,"source"?: string,"starts_at"?: string,"status"?: string,"tenant_id"?: string,"total_minutes"?: number,"total_price"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -493,14 +493,119 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "can_read_tenant":
+            "barber_day_window":
+{ Args: { "p_barber": string,"p_date": string }; Returns: {
+              "close_min": number,"open_min": number
+            }[]
+                           },
+"can_read_tenant":
 { Args: { "p_tenant": string }; Returns: boolean
                            },
 "can_view_agenda_of":
 { Args: { "p_barber": string,"p_tenant": string }; Returns: boolean
                            },
-"expire_pending_holds":
-{ Args: { "p_barber_id"?: string }; Returns: number
+"cancel_appointment":
+{ Args: { "p_id": string }; Returns: {
+              "attended_at": string | null,
+"barber_id": string,
+"blocked_until": string,
+"cancelled_at": string | null,
+"code_hash": string | null,
+"created_at": string,
+"created_by": string | null,
+"customer_name": string,
+"customer_phone": string,
+"customer_whatsapp": string,
+"ends_at": string,
+"id": string,
+"reschedule_count": number,
+"rescheduled_at": string | null,
+"source": string,
+"starts_at": string,
+"status": string,
+"tenant_id": string,
+"total_minutes": number,
+"total_price": number,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "appointments"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"cancel_by_code":
+{ Args: { "p_code_hash": string,"p_tenant": string }; Returns: Database["public"]['CompositeTypes']["public_appointment_view"][]
+                          SetofOptions: {
+        from: "*"
+        to: "public_appointment_view"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"check_code_hash":
+{ Args: { "p_code_hash": string }; Returns: undefined
+                           },
+"clean_customer_name":
+{ Args: { "p_name": string }; Returns: string
+                           },
+"create_booking":
+{ Args: { "p_barber": string,"p_code_hash": string,"p_customer_name": string,"p_customer_phone": string,"p_customer_whatsapp": string,"p_date": string,"p_service_ids": (string)[],"p_start": number,"p_tenant": string }; Returns: Database["public"]['CompositeTypes']["public_appointment_view"][]
+                          SetofOptions: {
+        from: "*"
+        to: "public_appointment_view"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"create_counter_appointment":
+{ Args: { "p_barber": string,"p_customer_name": string,"p_customer_phone"?: string,"p_customer_whatsapp"?: string,"p_date": string,"p_service_ids": (string)[],"p_start": number,"p_tenant": string }; Returns: {
+              "attended_at": string | null,
+"barber_id": string,
+"blocked_until": string,
+"cancelled_at": string | null,
+"code_hash": string | null,
+"created_at": string,
+"created_by": string | null,
+"customer_name": string,
+"customer_phone": string,
+"customer_whatsapp": string,
+"ends_at": string,
+"id": string,
+"reschedule_count": number,
+"rescheduled_at": string | null,
+"source": string,
+"starts_at": string,
+"status": string,
+"tenant_id": string,
+"total_minutes": number,
+"total_price": number,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "appointments"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"delete_appointment":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"get_appointment_by_code":
+{ Args: { "p_code_hash": string,"p_now"?: string,"p_tenant": string }; Returns: Database["public"]['CompositeTypes']["public_appointment_view"][]
+                          SetofOptions: {
+        from: "*"
+        to: "public_appointment_view"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"get_availability":
+{ Args: { "p_barber": string,"p_channel"?: string,"p_date": string,"p_exclude_appointment"?: string,"p_now"?: string,"p_service_ids": (string)[],"p_tenant": string }; Returns: {
+              "free": boolean,"start_min": number
+            }[]
+                           },
+"get_open_days":
+{ Args: { "p_barber": string,"p_from": string,"p_now"?: string,"p_tenant": string,"p_to": string }; Returns: {
+              "day": string
+            }[]
                            },
 "has_permission":
 { Args: { "p_permission": string,"p_tenant": string }; Returns: boolean
@@ -511,12 +616,86 @@ isOneToOne: true
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"lock_by_code":
+{ Args: { "p_code_hash": string,"p_tenant": string }; Returns: string
+                           },
+"lock_for_panel":
+{ Args: { "p_id": string,"p_permission": string,"p_status"?: string }; Returns: string
+                           },
+"move_appointment":
+{ Args: { "p_barber": string,"p_channel": string,"p_count": boolean,"p_date": string,"p_id": string,"p_start": number }; Returns: string
+                           },
 "my_barber_id":
 { Args: { "p_tenant": string }; Returns: string
                            },
+"place_new_appointment":
+{ Args: { "p_barber": string,"p_channel": string,"p_code_hash"?: string,"p_created_by"?: string,"p_customer_name"?: string,"p_customer_phone"?: string,"p_customer_whatsapp"?: string,"p_date": string,"p_service_ids": (string)[],"p_start": number,"p_tenant": string }; Returns: string
+                           },
+"public_appointment":
+{ Args: { "p_id": string,"p_now"?: string }; Returns: Database["public"]['CompositeTypes']["public_appointment_view"][]
+                          SetofOptions: {
+        from: "*"
+        to: "public_appointment_view"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "public_busy_intervals":
 { Args: { "p_barber"?: string,"p_from": string,"p_tenant": string,"p_to": string }; Returns: {
               "barber_id": string,"blocked_until": string,"starts_at": string
+            }[]
+                           },
+"require_permission":
+{ Args: { "p_permission": string,"p_tenant": string }; Returns: undefined
+                           },
+"reschedule_appointment":
+{ Args: { "p_barber": string,"p_date": string,"p_id": string,"p_start": number }; Returns: {
+              "attended_at": string | null,
+"barber_id": string,
+"blocked_until": string,
+"cancelled_at": string | null,
+"code_hash": string | null,
+"created_at": string,
+"created_by": string | null,
+"customer_name": string,
+"customer_phone": string,
+"customer_whatsapp": string,
+"ends_at": string,
+"id": string,
+"reschedule_count": number,
+"rescheduled_at": string | null,
+"source": string,
+"starts_at": string,
+"status": string,
+"tenant_id": string,
+"total_minutes": number,
+"total_price": number,
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "appointments"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"reschedule_by_code":
+{ Args: { "p_barber": string,"p_code_hash": string,"p_date": string,"p_start": number,"p_tenant": string }; Returns: Database["public"]['CompositeTypes']["public_appointment_view"][]
+                          SetofOptions: {
+        from: "*"
+        to: "public_appointment_view"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"services_minutes":
+{ Args: { "p_service_ids": (string)[],"p_tenant": string }; Returns: number
+                           },
+"shop_day_window":
+{ Args: { "p_date": string,"p_tenant": string }; Returns: {
+              "close_min": number,"open_min": number
+            }[]
+                           },
+"slot_candidates":
+{ Args: { "p_barber": string,"p_channel": string,"p_date": string,"p_exclude"?: string,"p_len": number,"p_now"?: string,"p_start": number,"p_tenant": string }; Returns: {
+              "barber_id": string,"cleanup": number,"starts_at": string
             }[]
                            },
 "tenant_has_module":
@@ -530,7 +709,9 @@ isOneToOne: true
             [_ in never]: never
           }
           CompositeTypes: {
-            [_ in never]: never
+            "public_appointment_view": {
+                        "appointment_id": string | null,"tenant_id": string | null,"barber_id": string | null,"barber_name": string | null,"date": string | null,"start_min": number | null,"total_minutes": number | null,"total_price": number | null,"customer_name": string | null,"status": string | null,"reschedule_count": number | null,"is_past": boolean | null,"minutes_left": number | null,"can_cancel": boolean | null,"can_reschedule": boolean | null,"lines": Json | null
+                      }
           }
         }
 }

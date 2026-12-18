@@ -52,13 +52,15 @@ Si Docker no está instalado, el botón avisa y **sigue igual**, porque mientras
 **Es seguro:** solo toca tu base **local**, que es descartable. No toca la nube.
 
 ## 5. Base de datos · Probar reglas
-**Para qué:** correr las pruebas automáticas de la base (`supabase/tests/`). Comprueban que:
-- una barbería no puede ver los datos de otra,
-- dos turnos del mismo barbero no se pueden pisar,
-- cada rol (dueño, barbero, cajero…) hace solo lo que le toca,
-- la caja no se borra, solo se anula.
+**Para qué:** correr las pruebas automáticas, en dos tandas:
+1. **Las de la base** (`supabase/tests/`). Comprueban que una barbería no puede ver los datos de otra, que dos turnos del mismo
+   barbero no se pueden pisar, que cada rol (dueño, barbero, cajero…) hace solo lo que le toca, que la caja no se borra
+   (solo se anula) y todas las reglas de horarios y reservas (feriados, anticipación, límite por teléfono,
+   cancelar y reprogramar).
+2. **Las del servidor** (`src/server/*.test.ts`): reservan de punta a punta contra la base local, incluido **5 personas confirmando
+   el mismo horario a la vez** (tiene que ganar una sola). Crean una barbería de prueba y la borran al terminar.
 
-**Cuándo:** siempre que toques algo de `supabase/`. Tiene que decir `Result: PASS`.
+**Cuándo:** siempre que toques algo de `supabase/` o de `src/server/`. Tiene que decir `Result: PASS` y, al final, `fail 0`.
 
 ## Cosas que no tienen botón (se hacen por terminal)
 

@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AgendaItem, DateKey } from '@/core/types';
-import { addDays, capitalize, dateKey, formatDay, parseDateKey, startOfDay } from '@/lib/dates';
+import { useCallback, useMemo, useState } from 'react';
+import { ApiError, type AgendaItem, type DateKey } from '@/core/types';
+import { addDays, capitalize, dateKey, formatDay, formatMinutes, parseDateKey, startOfDay } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { useApi, useSite } from '@/modules/shared/AppProviders';
+import { ConfirmDialog } from '@/modules/shared/ConfirmDialog';
 import { usePanel, usePanelSubtitle } from '../PanelProvider';
 import { KpiCard } from '../shared/KpiCard';
 import { useBarberName } from '../shared/useBarberName';
@@ -25,9 +26,8 @@ export function AgendaPane() {
 
   const [day, setDay] = useState<DateKey>(todayKey);
   const [adding, setAdding] = useState(false);
-  const [armedId, setArmedId] = useState<string | null>(null);
-  const armTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(armTimer.current), []);
+  /** Turno a cancelar o eliminar: abre la ventana de confirmación. */
+  const [asking, setAsking] = useState<{ kind: 'cancel' | 'delete'; item: AgendaItem } | null>(null);
 
   const openDays = useLoad(
     useCallback(
@@ -39,14 +39,17 @@ export function AgendaPane() {
   const agenda = useLoad(
     useCallback(async () => {
       void refreshKey;
-      return api.getAgenda(day);
+      // La hora de carga decide qué turnos todavía se pueden cancelar (no se lee la hora al dibujar).
+      return { ...(await api.getAgenda(day)), loadedAt: Date.now() };
     }, [api, day, refreshKey]),
   );
 
   const dayLabel = formatDay(parseDateKey(day));
   usePanelSubtitle(capitalize(dayLabel) + (agenda && agenda.date === day && !agenda.isOpen ? ' · cerrado' : ''));
 
-  const items = agenda?.items ?? [];
+  const all = agenda?.items ?? [];
+  // Los cancelados se ven en la lista (para poder eliminarlos) pero no cuentan en los totales.
+  const items = all.filter((t) => t.status !== 'cancelled');
   const closed = !!agenda && !agenda.isOpen;
   const total = items.reduce((a, t) => a + t.totalPrice, 0);
   const occupied = items.reduce((a, t) => a + t.totalMinutes, 0);
@@ -75,16 +78,17 @@ export function AgendaPane() {
 
   const toggleAttended = (a: AgendaItem) => void run(() => api.setAttended(a.id, a.status !== 'attended'));
 
-  // Doble toque: el primero arma "¿Eliminar?" por 3 s, el segundo elimina.
-  const remove = (a: AgendaItem) => {
-    clearTimeout(armTimer.current);
-    if (armedId === a.id) {
-      setArmedId(null);
-      void run(() => api.deleteAppointment(a.id));
-    } else {
-      setArmedId(a.id);
-      armTimer.current = setTimeout(() => setArmedId(null), 3000);
+  /** Ejecuta la acción confirmada. Si la rechaza el back, devuelve el motivo para mostrarlo en la ventana. */
+  const confirmAsked = async (): Promise<string | void> => {
+    if (!asking) return;
+    try {
+      if (asking.kind === 'cancel') await api.cancelAgendaAppointment(asking.item.id);
+      else await api.deleteAppointment(asking.item.id);
+    } catch (e) {
+      return e instanceof ApiError ? e.message : 'No se pudo completar. Probá de nuevo.';
     }
+    setAsking(null);
+    bump();
   };
 
   const addDaysList = days.map(dateKey).filter((k) => !openDays || openDays.has(k));
@@ -108,11 +112,28 @@ export function AgendaPane() {
         businessName={site?.business.name ?? ''}
         dayLabel={dayLabel}
         cashEnabled={modules.cash}
-        armedId={armedId}
         onCharge={charge}
         onToggleAttended={toggleAttended}
-        onDelete={remove}
+        onCancel={(item) => setAsking({ kind: 'cancel', item })}
+        onDelete={(item) => setAsking({ kind: 'delete', item })}
       />
+      {asking && (
+        <ConfirmDialog
+          title={asking.kind === 'cancel' ? 'Cancelar turno' : 'Eliminar turno'}
+          confirmLabel={asking.kind === 'cancel' ? 'Sí, cancelar' : 'Sí, eliminar'}
+          onConfirm={confirmAsked}
+          onClose={() => setAsking(null)}
+        >
+          <p className="cfQ">
+            <b>{asking.item.customerName}</b> · {formatMinutes(asking.item.start)} · {barberName(asking.item.barberId)}
+          </p>
+          {asking.kind === 'cancel' ? (
+            <p>¿Seguro que querés cancelar el turno? El horario y el barbero quedan libres para otra reserva.</p>
+          ) : (
+            <p>¿Seguro que querés eliminar el turno? No vas a poder recuperarlo.</p>
+          )}
+        </ConfirmDialog>
+      )}
       {adding && (
         <CounterAppointmentModal
           days={addDaysList}

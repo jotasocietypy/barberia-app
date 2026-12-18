@@ -17,11 +17,11 @@ create table public.appointments (
   ends_at timestamptz not null,
   blocked_until timestamptz not null,
 
-  -- 'expired' = espera que venció sin confirmarse (libera el horario). 'cancelled' también lo libera.
+  -- Sin estado "en espera" (decisión del paso 3): el horario se toma recién al confirmar.
+  -- 'cancelled' y 'no_show' liberan el horario.
   status text not null default 'confirmed'
-    check (status in ('pending', 'confirmed', 'attended', 'no_show', 'cancelled', 'expired')),
+    check (status in ('confirmed', 'attended', 'no_show', 'cancelled')),
   source text not null default 'online' check (source in ('online', 'counter')),
-  hold_expires_at timestamptz,                         -- solo en espera: a los 5 minutos se libera
 
   -- Totales y copia de los servicios (ver appointment_lines): los cambios del catálogo no alteran el turno.
   total_price bigint not null default 0 check (total_price >= 0),
@@ -46,13 +46,12 @@ create table public.appointments (
   unique (id, tenant_id),
   foreign key (barber_id, tenant_id) references public.barbers (id, tenant_id),
   constraint appointments_valid_range check (ends_at > starts_at and blocked_until >= ends_at),
-  constraint appointments_pending_has_hold check (status <> 'pending' or hold_expires_at is not null),
 
-  -- Solo cuentan los turnos activos. Atendido sigue contando; cancelado, no se presentó y espera vencida liberan.
+  -- Solo cuentan los turnos activos. Atendido sigue contando; cancelado y no se presentó liberan.
   constraint appointments_no_overlap exclude using gist (
     barber_id with =,
     tstzrange(starts_at, blocked_until) with &&
-  ) where (status in ('pending', 'confirmed', 'attended'))
+  ) where (status in ('confirmed', 'attended'))
 );
 comment on constraint appointments_no_overlap on public.appointments is
   'Un barbero no puede tener dos turnos activos que se pisen (incluida la pausa de limpieza).';
@@ -60,8 +59,7 @@ comment on constraint appointments_no_overlap on public.appointments is
 create index appointments_agenda_idx on public.appointments (tenant_id, starts_at);
 -- Para el límite de turnos activos por teléfono (dentro de cada barbería).
 create index appointments_phone_idx on public.appointments (tenant_id, customer_whatsapp)
-  where status in ('pending', 'confirmed') and customer_whatsapp <> '';
-create index appointments_holds_idx on public.appointments (hold_expires_at) where status = 'pending';
+  where status = 'confirmed' and customer_whatsapp <> '';
 
 create trigger appointments_set_updated_at before update on public.appointments
   for each row execute function public.set_updated_at();
@@ -75,7 +73,6 @@ begin
     elsif old.status = 'attended' then new.attended_at := null;
     end if;
     if new.status = 'cancelled' then new.cancelled_at := now(); end if;
-    if new.status <> 'pending' and old.status = 'pending' then new.hold_expires_at := null; end if;
   end if;
   return new;
 end $$;
@@ -96,25 +93,6 @@ create table public.appointment_lines (
   foreign key (service_id, tenant_id) references public.services (id, tenant_id) on delete set null (service_id)
 );
 create index appointment_lines_appointment_idx on public.appointment_lines (appointment_id);
-
--- ───────────── Reserva temporal ─────────────
--- Una restricción de exclusión no puede depender de la hora actual. Por eso, ANTES de intentar tomar un
--- horario, el servidor llama a esta función (en la misma transacción) para marcar como vencidas las
--- esperas que ya pasaron. La limpieza periódica (pg_cron, cada minuto) se agrega en el paso 3.
-create function public.expire_pending_holds(p_barber_id uuid default null) returns integer
-language plpgsql security definer set search_path = '' as $$
-declare n integer;
-begin
-  update public.appointments
-     set status = 'expired'
-   where status = 'pending'
-     and hold_expires_at <= now()
-     and (p_barber_id is null or barber_id = p_barber_id);
-  get diagnostics n = row_count;
-  return n;
-end $$;
-revoke all on function public.expire_pending_holds(uuid) from public, anon, authenticated;
-grant execute on function public.expire_pending_holds(uuid) to service_role;
 
 -- ───────────── RLS y permisos ─────────────
 -- Los turnos se CREAN, CANCELAN y REPROGRAMAN desde el servidor (clave de servicio), que valida todo.
