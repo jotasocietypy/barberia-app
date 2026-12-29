@@ -60,7 +60,7 @@ Todo vive en `localStorage` con claves `filo.*`. Formas principales:
 ## 6. Estado actual
 - La maqueta está publicada como artifact: https://claude.ai/artifact/EdqqZRf93ATbqXK25pBE2d y su código es `maqueta/` (raíz del repo, con `index.html` e `img/`).
 - Repositorio: `jotasocietypy/barberia-app` (ramas `main`, `develop` y de trabajo). La organización del usuario no permite la integración de GitHub con Claude en la nube, por eso se trabaja ahora con Claude Code localmente desde PyCharm.
-- **Todavía no se implementó nada del back.** El usuario avisará cuándo empezar. El primer paso será migrar el front a Next.js + TypeScript con datos de prueba y una capa de datos separada (ver `CLAUDE.md`).
+- **Avance del plan:** ver la sección "Dónde quedamos" de `CLAUDE.md` (se actualiza al cerrar cada paso). Esta sección es la foto del comienzo del proyecto.
 - Pendientes (ver requisitos): qué incluye el módulo de caja, la lista de feriados de Paraguay (la aporta el usuario) y la compra del dominio y el nombre de la app. El modo soporte ya está definido.
 
 ## 7. Cómo prefiere trabajar el usuario

@@ -45,6 +45,26 @@ Estado de la interfaz (paso actual, desplegables abiertos, elecciones), formato 
 7. Pruebas de carga (200 personas), de concurrencia (5 pidiendo el mismo horario) y de aislamiento entre barberías; despliegue pasando por `develop`.
 8. Barbería piloto.
 
+## Dónde quedamos (actualizar al cerrar cada paso)
+Si alguien pregunta "¿qué queda por hacer?", responder con esto (corto) y confirmar con la persona antes de empezar.
+- **Hecho y en `develop`:** pasos 1, 2, 3 (parte 1) y 4 (último: PR #6, 29/12/2026).
+- **Siguiente: paso 5, conectar el front a la base real.** Hoy las páginas públicas y casi todo el panel (Agenda, Caja, Equipo, Servicios, Mi negocio, Configuración) usan los **datos de prueba del navegador** (`src/data/mock`, localStorage). Ya usan la base real: el ingreso, Mi cuenta y "Cuentas del panel" (`src/server/`).
+- **Cómo encararlo:** implementar `ApiClient` (`src/data/api.ts`) contra la base, desde el servidor con `@supabase/ssr`, y cambiar la elección en `src/data/index.ts`, sin rehacer pantallas. La lógica ya está en funciones de la base (`docs/MODELO-DE-DATOS.md`); lo pendiente está marcado con **"Falta (paso 5)"** en `docs/REQUISITOS-BACKEND.md` (desactivar barbero con la lista "sin lugar", eliminar barbero, agenda en tiempo real, correos al dueño). Ojo con el tiempo real: respeta la regla del token de abajo.
+- **Bloqueado:** paso 3 parte 2 (Turnstile, Upstash, Resend) hasta que se creen esas cuentas; preguntar antes.
+- **Paso 6, panel de plataforma** (no depende del 5: se puede hacer en paralelo): ruta protegida para los admins dentro de la misma app; alta de barberías (crea la cuenta del dueño con la clave de servicio, solo en el servidor), fecha "activa hasta" con 2 días de gracia y corte, módulos por barbería, entrar en modo soporte desde ahí y quitarle la verificación a un admin. Tareas diarias con `pg_cron`. Detalle en "Modelo de negocio (multi-barbería)" de los requisitos.
+- **Paso 7, pruebas y despliegue** (después del 5 y el 6): carga (200 personas), concurrencia (5 pidiendo el mismo horario) y aislamiento entre barberías; límite de ingresos por IP. Recién ahí se suben las migraciones a la nube (`supabase link` + `db push`, parado en `develop`); **desde la primera subida, solo migraciones nuevas** (hoy todavía se pueden editar). Claves de producción solo en Vercel. Necesita el dominio.
+- **Paso 8, barbería piloto:** lo coordina el equipo con el cliente; no es de código.
+- **Faltan datos del equipo** (preguntar, no inventar): dominio y nombre de la app, qué incluye el módulo de caja, feriados de 2028.
+
+### Cómo se trabaja cada paso (igual que hasta ahora)
+1. Conversar el alcance y anotar las decisiones en `docs/REQUISITOS-BACKEND.md` antes de implementar.
+2. **Rama nueva desde `develop` actualizado:** `feat/<tema>` (por ejemplo `feat/conectar-front`).
+3. "Reiniciar con datos de prueba" (o `npx supabase db reset`, solo local; **nunca** `--remote`) y `npm run db:test` para partir de algo que pasa.
+4. Cada regla nueva de la base lleva sus pruebas pgTAP. Antes de dar algo por hecho: `npm run check`, `npm run db:test` y probarlo en el navegador (escritorio y celular, día y noche). Al final, dejar un paso a paso para que la persona lo pruebe.
+5. Commit con el formato `[DEV] tarea N. Título.` y una lista corta de lo hecho. Commits y push los hace la persona (si pide que los haga Claude, sin firma).
+6. PR de la rama hacia `develop`. **La rama no se borra** después del merge: queda abierta por si hace falta corregir algo.
+7. Al cerrar el paso, actualizar esta sección "Dónde quedamos".
+
 ## Decisiones clave (detalle en docs/REQUISITOS-BACKEND.md)
 - ⚠️ **El token de sesión NUNCA se guarda en `localStorage` ni `sessionStorage` del front.** La sesión la maneja el back con una cookie `HttpOnly` + `Secure`. Ojo: el cliente de Supabase para el navegador usa `localStorage` por defecto; usar `@supabase/ssr` del lado del servidor. Regla fija al principio de `docs/REQUISITOS-BACKEND.md`.
 - Roles: cliente (sin login), barber, owner, admin de plataforma (3 personas). Verificación en dos pasos con app y QR (TOTP de Supabase, gratis), opcional para todos (admins incluidos). Cajero: más adelante, solo si lo piden.
