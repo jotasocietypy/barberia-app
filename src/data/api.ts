@@ -55,6 +55,11 @@ export interface ApiClient {
   getAdmin(): Promise<AdminSnapshot>;
   /** Aplica la copia editada. Puede lanzar `ApiError('storage_full')` en el mock. */
   saveAdmin(snapshot: AdminSnapshot): Promise<void>;
+  /**
+   * ¿El barbero tiene turnos o movimientos de caja? Si tiene, no se puede eliminar (se perdería el historial):
+   * se desactiva. Uno recién agregado y sin guardar da false.
+   */
+  barberHasHistory(barberId: string): Promise<boolean>;
   /** Sube una foto (se achica antes) y devuelve su id. */
   uploadImage(file: File): Promise<string>;
   /** URL para mostrar una foto por su id ('b:corte' → '/img/corte.jpg'). Síncrono. Devuelve '' si no existe. */

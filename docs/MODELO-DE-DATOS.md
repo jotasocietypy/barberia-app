@@ -61,6 +61,20 @@ mostrar en `detail` (códigos de `ApiError`: `slot_taken`, `closed`, `too_soon`,
 | `create_booking` | servidor | Reserva en una sola operación: valida, controla el máximo por teléfono y toma el horario. "El primero libre" prueba barbero por barbero. |
 | `get_appointment_by_code`, `cancel_by_code`, `reschedule_by_code` | servidor | La página del enlace (`/turno/<código>`). |
 | `create_counter_appointment`, `cancel_appointment`, `reschedule_appointment`, `delete_appointment` (solo cancelados) | panel, con sesión | Cada una comprueba el permiso con `has_permission`. |
+| `my_panel_access(slug)` | panel, con sesión | Rol, barbero vinculado y permisos vigentes de la cuenta en esa barbería (para mostrar u ocultar). Sin fila = sin acceso. Un admin de plataforma recibe una fila con rol `support` y `is_support`. |
+| `mfa_ok()` | interna | La sesión pasó el código de la app (token `aal2`), o la cuenta no tiene la verificación activada. La usan `is_active_member`, `has_permission` e `is_platform_admin`. |
+| `needs_second_step(user)` / `session_verified()` | interna | Si la cuenta activó la app (tiene un factor TOTP verificado en `auth.mfa_factors`) / si el token de la sesión dice `aal2`. Igual para todos, admins incluidos. |
+| `my_second_step()` | con sesión | Para la pantalla: si hace falta el código de la app y si esta sesión ya lo pasó. |
+| `issue_account_code(user, session, purpose, new_email)` | solo servidor | Crea un código de 6 cifras para confirmar un correo nuevo (`email_change`; 1 por minuto, 6 por hora) y lo devuelve para mandarlo por correo. Guarda solo el hash. |
+| `verify_account_code(purpose, code)` | con sesión | 'ok' / 'wrong' / 'expired' (5 intentos, 10 minutos), para confirmar el correo nuevo. |
+| `mail_allowed(key)` | solo servidor | Límite de correos que cualquiera puede pedir (recuperar contraseña, reenviar invitación). |
+| `deactivate_barber(barber)` | panel, `team.manage` | Desactiva al barbero y su cuenta, y reparte al azar sus turnos futuros entre los barberos libres. Devuelve los que quedaron sin lugar. |
+| `team_accounts(tenant)` | panel, `users.manage` | Cuentas de la barbería: correo, rol, barbero, activa, pendiente (nunca ingresó), verificación, si es la propia. |
+| `validate_new_member(tenant, email, role, barber)` | solo servidor (service_role) | Valida una invitación antes de mandar el correo. |
+| `set_membership_active(membership, active)` | panel, `users.manage` | Desactivar o reactivar una cuenta (sin dejar la barbería sin dueño, sin desactivarse a uno mismo). |
+| `mfa_reset_target(membership)` | panel, `users.manage` | Controla que se pueda quitar la verificación con app de esa cuenta (perdió el celular; nunca la propia) y devuelve el usuario. El servidor borra el factor en Auth. |
+| `support_enter(slug)` | admin de plataforma (con el código, si lo activó) | Registra el ingreso en `support_sessions`. |
+| `support_set_edit(slug, minutos)` | admin en soporte | Abre la edición por 1 a 60 minutos (0 la cierra). Guarda `support_sessions.edit_until`. |
 | `barber_day_window`, `shop_day_window`, `slot_candidates`, `services_minutes` | internas | Horario de un barbero/del local en una fecha, validación del pedido y duración. |
 
 "Servidor" = el código de `src/server/` con la clave de servicio (nunca el navegador). Ese código solo valida la forma de los
@@ -81,8 +95,9 @@ cuenta, que la cuenta esté activa, que la barbería esté al día (`active` o `
   atendido / no se presentó. Las **cuentas** (altas, bajas, cambios de rol) también las hace el servidor.
 - **Las reglas que fija la plataforma** (límite de turnos por teléfono, reprogramaciones, plazos de cancelación) y el estado de
   pago no las puede cambiar el dueño: están protegidas con permisos por columna.
-- **Admin de plataforma**: solo cuenta si la sesión tiene verificación en dos pasos (`aal2`). Lee todo; no edita datos de una
-  barbería (eso lo hace el servidor al activar el modo soporte).
+- **Admin de plataforma**: si activó la verificación, solo cuenta cuando la sesión pasó el código de la app (`mfa_ok()`, token `aal2`);
+  la verificación es opcional también para los admins. Lee todo; edita una
+  barbería solo con la edición de soporte activada (`support_set_edit`, hasta 60 minutos).
 - **Salvaguardas**: no se puede desactivar ni borrar al último dueño de una barbería; siempre hay ≥ 2 admins de plataforma activos.
 
 ### Cómo agregar un rol nuevo (por ejemplo, "cajero")

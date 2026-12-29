@@ -12,7 +12,7 @@ import { useLoad } from '../shared/useLoad';
 
 export function ResumenPane() {
   const api = useApi();
-  const { refreshKey, modules, setTab, openMovement } = usePanel();
+  const { refreshKey, modules, setTab, openMovement, can } = usePanel();
   const barberName = useBarberName();
   const today = useMemo(() => new Date(), []);
   const todayKey = dateKey(today);
@@ -35,11 +35,13 @@ export function ResumenPane() {
 
   return (
     <>
-      <div className="pTop">
-        <button className="btn ghost" data-act="mov" type="button" onClick={() => openMovement()}>
-          + Registrar movimiento
-        </button>
-      </div>
+      {can('cash.charge') && modules.cash ? (
+        <div className="pTop">
+          <button className="btn ghost" data-act="mov" type="button" onClick={() => openMovement()}>
+            + Registrar movimiento
+          </button>
+        </div>
+      ) : null}
       <div className="kpis kx" id="rK">
         {s && (
           <>

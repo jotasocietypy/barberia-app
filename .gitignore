@@ -6,3 +6,9 @@
 node_modules/
 .next/
 *.tsbuildinfo
+
+# Lo genera Next solo (cambia entre Dev y Producción local)
+next-env.d.ts
+
+# Archivos temporales de las pruebas en el navegador
+.tmp/

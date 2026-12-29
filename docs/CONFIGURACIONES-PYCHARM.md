@@ -21,9 +21,10 @@ El repo trae 5 configuraciones listas en la carpeta [`.run/`](../.run/). Aparece
 1. Si es la primera vez, instala las dependencias (`node_modules`).
 2. Abre **Docker Desktop** si está cerrado y espera a que responda.
 3. Levanta la **base de datos local** de Supabase (la primera vez baja varios GB: tarda unos minutos).
-4. Levanta la app en http://localhost:3000 (también sirve http://filo.localhost:3000).
+4. Completa `.env.local` con la dirección y las claves de la base **local**, si faltan (git lo ignora; nunca toca uno que apunte a la nube).
+5. Levanta la app en http://localhost:3000 (también sirve http://filo.localhost:3000).
 
-Si Docker no está instalado, el botón avisa y **sigue igual**, porque mientras la app use los datos de prueba del navegador no necesita la base.
+Si Docker no está instalado, el botón avisa y **sigue igual**: las pantallas públicas andan con los datos de prueba del navegador, pero **en el panel no vas a poder ingresar** (el ingreso usa la base).
 
 **Ojo:** es el modo de desarrollo, más lento que el real. Las animaciones de la portada se ven peor que en producción: para juzgar la fluidez usá el botón siguiente.
 

@@ -16,7 +16,7 @@ const METHODS = Object.keys(PAY_METHOD_LABEL) as PayMethod[];
 
 export function CajaPane() {
   const api = useApi();
-  const { refreshKey, bump, openMovement } = usePanel();
+  const { refreshKey, bump, openMovement, can } = usePanel();
   const barberName = useBarberName();
 
   const today = useMemo(() => startOfDay(), []);
@@ -74,9 +74,11 @@ export function CajaPane() {
             }}
           />
         </label>
-        <button className="btn" data-act="mov" type="button" onClick={() => openMovement({ date: day })}>
-          + Registrar movimiento
-        </button>
+        {can('cash.charge') ? (
+          <button className="btn" data-act="mov" type="button" onClick={() => openMovement({ date: day })}>
+            + Registrar movimiento
+          </button>
+        ) : null}
       </div>
       <div className="kpis kx" id="cK">
         {s && (
@@ -96,7 +98,7 @@ export function CajaPane() {
             </span>
           ))}
       </div>
-      <MovementList movements={data?.movements ?? null} barberName={barberName} armedId={armedId} onVoid={voidMovement} />
+      <MovementList movements={data?.movements ?? null} barberName={barberName} armedId={armedId} onVoid={can('cash.void') ? voidMovement : undefined} />
       <p className="note">Los movimientos marcados como «ejemplo» son datos de muestra para la demo.</p>
     </>
   );

@@ -68,11 +68,13 @@ Es una copia completa de Supabase corriendo en tu PC con Docker (cada desarrolla
 
 ### Variables de entorno
 
-Por ahora no hace falta ninguna. Si querés cambiar algo, copiá `.env.example` a `.env.local` y completalo. **Nunca** se suben claves al repo: `.env.local` está ignorado por git.
+No tenés que crear nada a mano: al abrir la app con **Dev** (o **Producción local**), si la base local está levantada se completa solo `.env.local` con su dirección y sus claves de demostración (solo agrega lo que falta y nunca toca un `.env.local` que apunte a la nube). **Nunca** se suben claves al repo: `.env.local` está ignorado por git. Para el resto, mirá `.env.example`.
 
 | Variable | Para qué | Valor por defecto |
 |---|---|---|
 | `NEXT_PUBLIC_DEFAULT_TENANT` | Barbería que se muestra cuando la dirección no trae subdominio. | `filo` |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Conexión con la base para iniciar sesión en el panel (solo el servidor las usa). | Se completan solas en local |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave de servicio del servidor de reservas. **Jamás** con `NEXT_PUBLIC_`. | Se completa sola en local |
 
 ## Qué vas a ver
 
@@ -82,7 +84,13 @@ Por ahora no hace falta ninguna. Si querés cambiar algo, copiá `.env.example` 
 | `/reservar` | Reserva, paso 1: servicios y ticket con el total. |
 | `/reservar/ultimo-paso` | Reserva, paso 2: barbero, día, horario y datos del cliente. |
 | `/turno/<código>` | Página del enlace del turno: cancelar o reprogramar. |
-| `/panel` | Panel del dueño: Resumen, Agenda, Caja, Equipo, Servicios, Reportes, Mi negocio y Configuración. |
+| `/ingresar` | Ingreso al panel (correo y contraseña). También `/ingresar/recuperar` y `/ingresar/codigo` (verificación en dos pasos). |
+| `/panel` | Panel (pide ingresar). Dueño: Resumen, Agenda, Caja, Equipo, Servicios, Reportes, Mi negocio, Configuración y Mi cuenta. Barbero: su Agenda y Mi cuenta. |
+| `/cuenta/activar` | Destino del enlace de los correos (invitación y recuperar contraseña). |
+
+**Cuentas de prueba** (contraseña `filo-local-1234`): `owner@filo.test` (dueño), `nico@filo.test` (barbero) y `admin@plataforma.test` (admin de plataforma: entra en modo soporte). La verificación en dos pasos se activa en Mi cuenta con una app de códigos (Google Authenticator, Microsoft Authenticator, 2FAS) escaneando un QR.
+
+**Correos en local:** no salen a internet; caen en **Mailpit**, http://127.0.0.1:54324 (invitaciones, recuperar contraseña y cambio de correo).
 
 ### La barbería y el subdominio
 

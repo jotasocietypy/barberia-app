@@ -21,7 +21,7 @@ export function NegocioPane() {
   const patchBusiness = (apply: (b: Business) => void) => edit((d) => apply(d.business));
 
   return (
-    <div className="adm2" style={{ marginTop: 0 }}>
+    <div className="adm2 cardsEq" style={{ marginTop: 0 }}>
       <BusinessForm
         business={draft.business}
         whatsapp={draft.shopWhatsapp}

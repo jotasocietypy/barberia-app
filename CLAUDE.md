@@ -24,7 +24,7 @@ Qué muestra la maqueta:
 - Portada de bienvenida animada con botón "¡Reservar ya!".
 - Reserva en dos pasos: 1) servicios agrupados en desplegables por categoría (los hay sin categoría) y un ticket con el total y el botón "Último paso"; 2) barbero, día (calendario desplegable) y horario, datos del cliente y "Confirmar turno". La reserva se envía opcionalmente por WhatsApp a la barbería.
 - Cierre de la reserva: pantalla de éxito con enlace para cancelar o reprogramar (Copiar, correo opcional que no se guarda) y página del enlace del turno (`/turno/<código>` en producción) con Cancelar y Reprogramar. Detalle en `docs/CONTEXTO-CONVERSACION.md`.
-- Pie de página con datos del negocio, Instagram y WhatsApp con enlace.
+- Pie de página con datos del negocio, Instagram y WhatsApp con enlace. (Cambio aprobado en el paso 4: el pie suma "Acceso para el equipo" y el botón del panel del encabezado ya no lo ven los clientes; se llama "Panel" y solo aparece en dispositivos donde alguien del equipo ingresó.)
 - Panel del dueño con pestañas: Resumen, Agenda, Caja, Equipo, Servicios (categorías, fotos, alta en ventana emergente), Reportes, Mi negocio, Configuración (colores, tipografía, pantalla de bienvenida día/noche, fotos de inicio). Los cambios del panel se editan en una copia y se aplican al tocar Guardar.
 - Maqueta publicada: https://claude.ai/artifact/EdqqZRf93ATbqXK25pBE2d
 - La carpeta `maqueta/` se queda como referencia hasta terminar la migración.
@@ -47,7 +47,7 @@ Estado de la interfaz (paso actual, desplegables abiertos, elecciones), formato 
 
 ## Decisiones clave (detalle en docs/REQUISITOS-BACKEND.md)
 - ⚠️ **El token de sesión NUNCA se guarda en `localStorage` ni `sessionStorage` del front.** La sesión la maneja el back con una cookie `HttpOnly` + `Secure`. Ojo: el cliente de Supabase para el navegador usa `localStorage` por defecto; usar `@supabase/ssr` del lado del servidor. Regla fija al principio de `docs/REQUISITOS-BACKEND.md`.
-- Roles: cliente (sin login), barber, owner, admin de plataforma (3 personas, con verificación en dos pasos obligatoria). Cajero: más adelante, solo si lo piden.
+- Roles: cliente (sin login), barber, owner, admin de plataforma (3 personas). Verificación en dos pasos con app y QR (TOTP de Supabase, gratis), opcional para todos (admins incluidos). Cajero: más adelante, solo si lo piden.
 - Grilla de horarios de 15 minutos; anticipación mínima de 45 minutos; pausa de limpieza interna; cancelar hasta 1 hora antes (o dentro de los 10 minutos de haber reservado); máximo 2 turnos activos por teléfono y 2 reprogramaciones por turno.
 - Estados del turno: confirmado, atendido, no se presentó, cancelado (sin "en espera": el horario se toma al confirmar). Desde el panel solo se eliminan turnos cancelados, con confirmación. "Cobrado" no es un estado: es una venta de caja vinculada al turno (solo con el módulo de caja).
 - Modo soporte: solo lectura por defecto, con registro mínimo de ingresos (no es auditoría).

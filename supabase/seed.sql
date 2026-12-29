@@ -8,6 +8,8 @@
 -- Cuentas de prueba (SOLO en local):
 --   dueño:   owner@filo.test   · contraseña: filo-local-1234
 --   barbero: nico@filo.test    · contraseña: filo-local-1234   (vinculado al barbero Nico)
+--   admin de plataforma: admin@plataforma.test · contraseña: filo-local-1234
+--     (ninguna cuenta trae la verificación en dos pasos activada: se activa en Mi cuenta, también la del admin)
 -- ════════════════════════════════════════════════════════════════════════════════════════════
 
 -- ───────────── Utilidades temporales (desaparecen al cerrar la sesión) ─────────────
@@ -84,6 +86,7 @@ declare
   b_nico uuid; b_leo uuid; b_juanma uuid; b_fede uuid;
   u_owner uuid := gen_random_uuid();
   u_nico uuid := gen_random_uuid();
+  u_admin uuid := gen_random_uuid();
   r record; d int; m int; k int; v_appt uuid; v_price bigint; v_end timestamptz; v_barber uuid;
   svc_names text[] := array[
     'Corte clásico', 'Fade / degradé', 'Mullet', 'Corte niño', 'Barba',
@@ -156,6 +159,8 @@ begin
   perform pg_temp.seed_user(u_nico, 'nico@filo.test');
   insert into public.memberships (user_id, tenant_id, role_code) values (u_owner, t, 'owner');
   insert into public.memberships (user_id, tenant_id, role_code, barber_id) values (u_nico, t, 'barber', b_nico);
+  perform pg_temp.seed_user(u_admin, 'admin@plataforma.test');
+  insert into public.platform_admins (user_id) values (u_admin);
 
   -- Turnos de los próximos días (confirmados), como en la maqueta
   for r in

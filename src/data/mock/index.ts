@@ -28,6 +28,7 @@ export function createMockApi(): ApiClient {
     sendLinkByEmail: appts.sendLinkByEmail,
     getAdmin: admin.getAdmin,
     saveAdmin: admin.saveAdmin,
+    barberHasHistory: admin.barberHasHistory,
     uploadImage: images.uploadImage,
     imageSrc: images.imageSrc,
     getAgenda: appts.getAgenda,

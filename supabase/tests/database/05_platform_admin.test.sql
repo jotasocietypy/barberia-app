@@ -1,14 +1,24 @@
--- Admins de plataforma: mínimo 2 activos, verificación en dos pasos obligatoria, modo soporte de solo lectura.
+-- Admins de plataforma: mínimo 2 activos, verificación en dos pasos (opcional, pero si está activada se
+-- cumple), modo soporte de solo lectura.
 begin;
 create extension if not exists pgtap with schema extensions;
 create schema tests;
+-- Simula una sesión. Cada (cuenta, p_aal) es una sesión distinta; 'aal2' = la sesión ya pasó el código
+-- de la app (Auth lo pone en el token). tests.enable_app deja la app activada (factor TOTP verificado).
 create function tests.login(p_uid uuid, p_aal text default 'aal1') returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object(
+    'sub', p_uid, 'role', 'authenticated', 'session_id', md5(p_uid::text || p_aal)::uuid,
+    'aal', case when p_aal = 'aal2' then 'aal2' else 'aal1' end)::text, true);
   set local role authenticated;
 end $$;
+create function tests.enable_app(p_uid uuid) returns void language sql as $$
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+  values (gen_random_uuid(), p_uid, 'App de códigos', 'totp', 'verified', now(), now(), 'secreto-de-prueba');
+$$;
 
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('c0000000-0000-0000-0000-000000000001', 'admin1@test.local'),
@@ -23,6 +33,11 @@ insert into public.memberships (user_id, tenant_id, role_code) values
 insert into public.services (tenant_id, name, minutes, price) values
   ('aaaaaaaa-0000-0000-0000-00000000000a', 'Corte', 30, 50000),
   ('bbbbbbbb-0000-0000-0000-00000000000b', 'Corte', 30, 50000);
+-- La regla "al menos 2 admins" cuenta los de toda la base: se quitan los de la semilla (solo dentro de esta
+-- prueba, que se deshace al final) para que el conteo dependa solo de los de acá.
+alter table public.platform_admins disable trigger platform_admins_guard;
+delete from public.platform_admins;
+alter table public.platform_admins enable trigger platform_admins_guard;
 insert into public.platform_admins (user_id) values
   ('c0000000-0000-0000-0000-000000000001'),
   ('c0000000-0000-0000-0000-000000000002'),
@@ -39,10 +54,15 @@ select throws_ok(
   $$delete from public.platform_admins where user_id = 'c0000000-0000-0000-0000-000000000001'$$,
   'P0001', null, 'Con 2 activos no se puede borrar otro');
 
--- ───────────── Verificación en dos pasos obligatoria ─────────────
+-- ───────────── Verificación en dos pasos (opcional también para los admins) ─────────────
+-- admin2 no la activó: entra con la contraseña. admin1 la activó: sin el código no ve nada.
+select tests.login('c0000000-0000-0000-0000-000000000002', 'aal1');
+select is((select count(*)::int from public.tenants where slug in ('tienda-a', 'tienda-b')), 2, 'Admin SIN la verificación activada: ve las barberías con la contraseña');
+reset role;
+select tests.enable_app('c0000000-0000-0000-0000-000000000001');
 select tests.login('c0000000-0000-0000-0000-000000000001', 'aal1');
-select is((select count(*)::int from public.tenants), 0, 'Admin SIN verificar el segundo paso (aal1): no ve ninguna barbería');
-select is((select count(*)::int from public.services), 0, 'Admin SIN segundo paso: no ve datos');
+select is((select count(*)::int from public.tenants), 0, 'Admin con la verificación activada y SIN el código (aal1): no ve ninguna barbería');
+select is((select count(*)::int from public.services), 0, 'Admin con la verificación activada y sin el código: no ve datos');
 
 reset role;
 select tests.login('c0000000-0000-0000-0000-000000000001', 'aal2');

@@ -106,7 +106,8 @@ end $$;
 create trigger memberships_guard before insert or update or delete on public.memberships
   for each row execute function public.memberships_guard();
 
--- Admins de la plataforma (3 personas). Siempre al menos 2 activos; verificación en dos pasos obligatoria.
+-- Admins de la plataforma (3 personas). Siempre al menos 2 activos. La verificación en dos pasos se
+-- redefine en 20261218150000_panel_access (app con QR, opcional también para los admins).
 create table public.platform_admins (
   user_id uuid primary key references auth.users (id) on delete cascade,
   active boolean not null default true,

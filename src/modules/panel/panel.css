@@ -109,3 +109,409 @@
 .cfQ {
   margin: 0 0 6px;
 }
+
+/* ───── Pantalla de ingreso al panel (paso 4) ─────
+   Usa la tarjeta .ticket de la maqueta: el color principal y las letras salen de Configuración. */
+#vLogin main {
+  display: flex;
+  justify-content: center;
+  padding-top: 32px;
+}
+.ticket.login {
+  border: 1.5px solid var(--line);
+}
+.ticket.login .top div {
+  margin-top: 4px;
+}
+.ticket.login .aBody p {
+  margin: 0;
+}
+.lgPw {
+  position: relative;
+}
+.lgPw input {
+  padding-right: 84px;
+}
+.lgPw button {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lgPw button:hover {
+  color: var(--ink);
+}
+
+/* Quién ingresó y botón Salir, bajo el título del panel. */
+.pWho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.pWho button {
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pWho button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+/* Pie de página: acceso discreto del equipo, bajo el nombre (decisión del paso 4: los clientes no ven "Panel" arriba). */
+.ftHead {
+  flex: 1 1 200px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.ftHead .ftN {
+  flex: none;
+}
+.ftHead p {
+  flex: none;
+  margin-top: 4px;
+}
+/* Dirección, horario y redes centrados respecto de la columna del nombre. */
+.ftIn:has(> .ftHead) {
+  align-items: center;
+}
+/* Pie pegado al fondo cuando la página es más corta que la pantalla (sin franja vacía debajo).
+   Solo en las páginas públicas, donde el pie es hijo directo de la vista (la vista previa de «Mi negocio» no). */
+body:has(> * > .ft) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+body > :has(> .ft) {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+body > :has(> .ft) > main {
+  width: 100%;
+}
+body > :has(> .ft) > .ft {
+  margin-top: auto;
+}
+/* En pantallas grandes, menos relleno (en el celular el de abajo deja lugar a la barra fija de la reserva). */
+@media (min-width: 1100px) {
+  .ft {
+    padding-top: 22px;
+    padding-bottom: 22px;
+  }
+}
+.ft .ftTeam {
+  color: #a9a6a0;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ft .ftTeam:hover {
+  color: #f4f1ea;
+}
+
+/* ───── Cuentas, verificación en dos pasos y modo soporte (paso 4) ───── */
+.lgLink {
+  align-self: center;
+  color: var(--mut);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.okMsg {
+  margin: 0;
+  color: #177a42;
+  font-size: 14px;
+  font-weight: 600;
+}
+:root[data-mode='dark'] .okMsg {
+  color: #4ade80;
+}
+.otp {
+  font-size: 22px;
+  letter-spacing: 0.3em;
+  font-variant-numeric: tabular-nums;
+  max-width: 220px;
+}
+.mfaSet {
+  display: grid;
+  gap: 12px;
+}
+.mfaSet ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.mfaQr {
+  background: #fff;
+  border-radius: 12px;
+  padding: 8px;
+  border: 1.5px solid var(--line);
+}
+.mfaKey {
+  word-break: break-all;
+  font-size: 13px;
+  user-select: all;
+}
+.acDl {
+  margin: 0 0 8px;
+  display: grid;
+  gap: 8px;
+}
+.acDl dt {
+  font-size: 12px;
+  color: var(--mut);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.acDl dd {
+  margin: 0;
+  font-weight: 600;
+  word-break: break-word;
+}
+.acList {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.acList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.acList li.off {
+  opacity: 0.6;
+}
+.acList .who {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.acList .who b {
+  word-break: break-word;
+}
+.acList .who small {
+  color: var(--mut);
+}
+.acActs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.acActs .btn,
+.card h3 .btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+/* Modo soporte: cartel siempre visible bajo el título. */
+.supBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px dashed #d97706;
+  background: rgba(217, 119, 6, 0.12);
+  font-size: 14px;
+}
+.supBar.edit {
+  border-color: #d92d20;
+  background: rgba(217, 45, 32, 0.12);
+}
+.supBar b {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.supBar .btn {
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+}
+.roFs {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.roFs:disabled :is(input, select, textarea, button) {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.linkBtn {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.acRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+/* Activar la verificación con app: pasos, QR (siempre sobre blanco, para que la cámara lo lea) y clave. */
+.tfSteps {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+.tfQr {
+  display: block;
+  width: 180px;
+  height: 180px;
+  padding: 10px;
+  background: #fff;
+  border-radius: 10px;
+}
+.tfKey {
+  word-break: break-all;
+  user-select: all;
+  font-size: 0.85rem;
+}
+
+/* ───── Equipo: barberos en tarjetas o en lista ───── */
+/* Selector a la izquierda y "+ Agregar barbero" a la derecha. */
+.eqTop {
+  justify-content: space-between;
+  align-items: center;
+}
+/* Lista: una fila por barbero. En el celular sigue siendo una tarjeta debajo de la otra. */
+.eqG.list {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+@media (min-width: 900px) {
+  .eqG.list .eq {
+    /* Nombre y especialidad · comisión y activo · días y horarios · hoy */
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: 8px 20px;
+    padding: 10px 14px;
+  }
+  .eqG.list .eqH > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+  .eqG.list .eqHr,
+  .eqG.list .eqS {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .eqG.list .eqHr summary {
+    padding: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 4px;
+  }
+  /* Al abrir los horarios, ocupan una fila entera debajo del barbero. */
+  .eqG.list .eqHr[open] {
+    grid-column: 1 / -1;
+    order: 10;
+    border-top: 1px solid var(--line);
+    padding-top: 8px;
+  }
+  /* Los días, con un ancho cómodo (a todo el ancho los desplegables quedarían enormes). */
+  .eqG.list .eqHr[open] .hr2 {
+    max-width: 420px;
+  }
+  /* "Hoy" se queda en su columna aunque los horarios estén abiertos. */
+  .eqG.list .eq:has(> .eqHr[open]) > .eqS {
+    grid-column: 4;
+  }
+}
+
+/* Días y horarios: flecha que indica que se despliega (abajo) o se esconde (arriba). */
+.eqHr summary {
+  list-style: none;
+  position: relative;
+  padding-right: 22px;
+}
+.eqHr summary::-webkit-details-marker {
+  display: none;
+}
+.eqHr summary::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  margin-top: -6px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--or);
+  border-bottom: 2px solid var(--or);
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+.eqHr[open] summary::after {
+  transform: translateY(4px) rotate(-135deg);
+}
+
+/* Tarjetas: si una fila se estira (por ejemplo, al abrir los horarios de otra), el contenido queda arriba
+   y "Hoy" abajo de todo, en vez de repartirse el espacio. */
+.eqG:not(.list) .eq {
+  grid-template-rows: auto auto auto 1fr;
+}
+.eqG:not(.list) .eq > .eqS {
+  align-self: end;
+}
+
+/* "Hoy" a la izquierda y el botón para eliminar al barbero a la derecha. */
+.eqS {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.eqS .eqDel {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  color: var(--mut);
+}
+.eqS .eqDel:hover {
+  color: #d92d20;
+  border-color: #d92d20;
+}
+.eqS .eqDel svg {
+  width: 18px;
+  height: 18px;
+}
