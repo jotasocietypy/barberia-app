@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import type { ReactNode } from 'react';
 import type { Business, ShopDayHours } from '@/core/types';
 import { formatMinutes } from '@/lib/dates';
 import { InstagramIcon, WhatsappIcon } from './icons';
@@ -8,10 +10,12 @@ interface FooterContentProps {
   whatsapp: string;
   /** Horario de hoy. */
   today: ShopDayHours;
+  /** Algo chico bajo el nombre (en las páginas públicas: "Acceso para el equipo"). */
+  belowName?: ReactNode;
 }
 
 /** Contenido del pie de página (`.ftIn`). Se usa en las páginas públicas y en la vista previa de «Mi negocio». */
-export function FooterContent({ business: B, whatsapp, today }: FooterContentProps) {
+export function FooterContent({ business: B, whatsapp, today, belowName }: FooterContentProps) {
   const ig = (B.instagram || '').trim().replace(/^@+/, '');
   const num = String(whatsapp).replace(/\D/g, '');
   const info: [string, string][] = [];
@@ -23,7 +27,12 @@ export function FooterContent({ business: B, whatsapp, today }: FooterContentPro
 
   return (
     <div className="ftIn">
-      <b className="ftN">{B.name.trim() || 'Barbería'}</b>
+      {/* Nombre, acceso del equipo y texto libre en una sola columna: el pie queda en una fila, sin hueco abajo. */}
+      <div className="ftHead">
+        <b className="ftN">{B.name.trim() || 'Barbería'}</b>
+        {belowName}
+        {extra && <p>{extra}</p>}
+      </div>
       {info.length > 0 && (
         <dl>
           {info.map(([a, b]) => (
@@ -50,7 +59,6 @@ export function FooterContent({ business: B, whatsapp, today }: FooterContentPro
           )}
         </div>
       )}
-      {extra && <p>{extra}</p>}
     </div>
   );
 }
@@ -60,7 +68,15 @@ export function SiteFooter({ site }: { site: { business: Business; shopWhatsapp:
   if (!site) return <footer className="ft" />;
   return (
     <footer className="ft">
-      <FooterContent business={site.business} whatsapp={site.shopWhatsapp} today={site.weekHours[new Date().getDay()]} />
+      <FooterContent
+        business={site.business}
+        whatsapp={site.shopWhatsapp}
+        today={site.weekHours[new Date().getDay()]}
+        belowName={
+          // Entrada discreta del dueño y los barberos (el botón del encabezado no se muestra a los clientes).
+          <Link className="ftTeam" href="/panel" prefetch={false}>Acceso para el equipo</Link>
+        }
+      />
     </footer>
   );
 }

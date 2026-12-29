@@ -2,14 +2,16 @@
 //   1. Si Docker Desktop está cerrado, lo abre.
 //   2. Espera a que el motor de Docker responda.
 //   3. Levanta la base local de Supabase (si ya está levantada, no hace nada).
+//   4. Completa `.env.local` con la dirección y las claves de la base LOCAL, si faltan (ver `syncLocalEnv`).
 //
 // Lo usan `npm run dev`, `npm run preview` y los botones de PyCharm (carpeta .run).
 // Funciona igual en la PC de cualquiera: no hay rutas fijas, usa el comando `docker` del sistema.
 //
-// Por defecto, si no se puede (por ejemplo, Docker no está instalado) avisa y SIGUE, porque mientras la app
-// lea datos de prueba del navegador no necesita la base. Con `--required` (o DB_REQUIRED=1) falla.
+// Por defecto, si no se puede (por ejemplo, Docker no está instalado) avisa y SIGUE: las pantallas públicas
+// todavía leen datos de prueba del navegador. El panel sí necesita la base (para iniciar sesión).
+// Con `--required` (o DB_REQUIRED=1) falla.
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const required = process.argv.includes('--required') || process.env.DB_REQUIRED === '1';
 const WAIT_SECONDS = 150;
@@ -21,7 +23,7 @@ const run = (cmd, opts = {}) => spawnSync(cmd, { shell: true, encoding: 'utf8', 
 function giveUp(msg) {
   console.error(`[base de datos] ${msg}`);
   if (required) process.exit(1);
-  console.error('[base de datos] Sigo sin la base local (por ahora la app usa los datos de prueba del navegador).');
+  console.error('[base de datos] Sigo sin la base local: las pantallas públicas andan, pero en el panel no vas a poder ingresar.');
   process.exit(0);
 }
 
@@ -70,3 +72,36 @@ if (run('npx supabase status', { stdio: 'ignore' }).status === 0) {
 }
 
 log('Lista · API: http://127.0.0.1:54321 · Panel (Studio): http://127.0.0.1:54323 · Base: postgresql://postgres@127.0.0.1:54322/postgres');
+
+// 5) `.env.local` para la app (git lo ignora). Solo AGREGA lo que falta y solo con la base LOCAL:
+//    si alguien apuntó `.env.local` a la nube, no se toca nada. Las claves nunca se muestran en pantalla.
+//    Son las claves de demostración de la base de Docker (iguales en todas las PCs), no las de la nube.
+syncLocalEnv();
+
+function syncLocalEnv() {
+  const ENV_FILE = '.env.local';
+  const status = run('npx supabase status -o env', { stdio: ['ignore', 'pipe', 'ignore'] });
+  if (status.status !== 0) return log('No pude leer las claves locales: completá .env.local a mano (ver .env.example).');
+  const read = (name) => status.stdout.match(new RegExp(`^${name}="?([^"\r\n]*)"?`, 'm'))?.[1] ?? '';
+  const wanted = {
+    SUPABASE_URL: read('API_URL'),
+    SUPABASE_ANON_KEY: read('ANON_KEY'),
+    SUPABASE_SERVICE_ROLE_KEY: read('SERVICE_ROLE_KEY'),
+  };
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(wanted.SUPABASE_URL) || !wanted.SUPABASE_ANON_KEY) {
+    return log('La base no parece local: no toco .env.local.');
+  }
+
+  const current = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : '';
+  const has = (name) => new RegExp(`^${name}=\\S`, 'm').test(current);
+  const url = current.match(/^SUPABASE_URL=(\S+)/m)?.[1];
+  if (url && !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/?$/.test(url)) {
+    return log('.env.local apunta a otra base (no local): no lo toco.');
+  }
+  const missing = Object.keys(wanted).filter((k) => !has(k));
+  if (!missing.length) return;
+  const lines = missing.map((k) => `${k}=${wanted[k]}`).join('\n');
+  const header = current ? '' : '# Generado por scripts/ensure-db.mjs con las claves de la base LOCAL. Git lo ignora: nunca lo subas.\n';
+  writeFileSync(ENV_FILE, `${current}${current && !current.endsWith('\n') ? '\n' : ''}${header}${lines}\n`);
+  log(`Completé .env.local con la base local (${missing.join(', ')}). Si la app ya estaba abierta, reiniciala.`);
+}

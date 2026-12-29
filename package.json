@@ -10,7 +10,7 @@
     "prepreview": "node scripts/ensure-deps.mjs && node scripts/ensure-db.mjs",
     "preview": "next build && next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "check": "npm run typecheck && npm run lint",
     "db:up": "node scripts/ensure-db.mjs --required",
     "db:stop": "supabase stop",
@@ -21,6 +21,7 @@
     "db:types": "supabase gen types typescript --local > src/data/supabase/database.types.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "next": "^16.5.3",
     "react": "^19.3.1",

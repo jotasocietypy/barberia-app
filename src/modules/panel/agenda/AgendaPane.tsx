@@ -17,7 +17,7 @@ import { CounterAppointmentModal } from './CounterAppointmentModal';
 export function AgendaPane() {
   const api = useApi();
   const { site } = useSite();
-  const { refreshKey, bump, modules, openMovement } = usePanel();
+  const { refreshKey, bump, modules, openMovement, can, ownBarberId, saved } = usePanel();
   const barberName = useBarberName();
 
   const today = useMemo(() => startOfDay(), []);
@@ -47,7 +47,24 @@ export function AgendaPane() {
   const dayLabel = formatDay(parseDateKey(day));
   usePanelSubtitle(capitalize(dayLabel) + (agenda && agenda.date === day && !agenda.isOpen ? ' · cerrado' : ''));
 
-  const all = agenda?.items ?? [];
+  // Barbero: solo sus turnos. (La base ya se lo impone; acá es para que la pantalla no muestre de más.)
+  const onlyOwn = ownBarberId !== undefined;
+  const shown = useMemo(
+    () => (agenda && onlyOwn ? { ...agenda, items: agenda.items.filter((t) => t.barberId === ownBarberId) } : agenda),
+    [agenda, onlyOwn, ownBarberId],
+  );
+  const actions = useMemo(
+    () => ({
+      charge: modules.cash && can('cash.charge'),
+      mark: can('appointments.mark_attendance'),
+      cancel: can('appointments.cancel'),
+      remove: can('appointments.delete'),
+      phone: can('appointments.view_phone'),
+    }),
+    [modules.cash, can],
+  );
+
+  const all = shown?.items ?? [];
   // Los cancelados se ven en la lista (para poder eliminarlos) pero no cuentan en los totales.
   const items = all.filter((t) => t.status !== 'cancelled');
   const closed = !!agenda && !agenda.isOpen;
@@ -95,19 +112,26 @@ export function AgendaPane() {
 
   return (
     <>
-      <div className="pTop">
-        <button className="btn" id="addT" type="button" onClick={() => setAdding(true)}>+ Cargar turno</button>
-      </div>
+      {can('appointments.create_counter') ? (
+        <div className="pTop">
+          <button className="btn" id="addT" type="button" onClick={() => setAdding(true)}>+ Cargar turno</button>
+        </div>
+      ) : null}
       <div className="kpis" id="kpis">
         <KpiCard label="Turnos" value={items.length} />
         <KpiCard label="Facturación estimada" value={money(total)} />
-        <KpiCard label="Ocupación" value={occupancy} />
+        {/* La ocupación es de toda la barbería: no tiene sentido en la vista de un solo barbero. */}
+        {onlyOwn ? null : <KpiCard label="Ocupación" value={occupancy} />}
         <KpiCard label="Online" value={items.filter((t) => !t.isSample && t.source === 'online').length} />
         <KpiCard label="Mostrador" value={items.filter((t) => t.source === 'counter').length} />
       </div>
       <AgendaCalendar selected={day} refreshKey={refreshKey} onSelect={setDay} />
+      {onlyOwn && ownBarberId === null && saved ? (
+        <p className="note">No encontramos tu barbero en el equipo. Pedile al dueño que revise el nombre en Equipo.</p>
+      ) : null}
       <AgendaList
-        agenda={agenda}
+        agenda={shown}
+        actions={actions}
         barberName={barberName}
         businessName={site?.business.name ?? ''}
         dayLabel={dayLabel}

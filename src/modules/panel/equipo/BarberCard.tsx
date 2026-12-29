@@ -2,6 +2,7 @@
 
 import type { Barber, BarberDayRow, DayHours } from '@/core/types';
 import { money } from '@/lib/format';
+import { TrashIcon } from '@/modules/shared/icons';
 import { HoursEditor } from './HoursEditor';
 
 interface BarberCardProps {
@@ -9,9 +10,11 @@ interface BarberCardProps {
   /** Resumen de hoy (null si todavía no hay datos). */
   today: BarberDayRow | null;
   onPatch: (apply: (b: Barber) => void) => void;
+  /** Pide eliminarlo (la confirmación la muestra la pestaña). */
+  onDelete: () => void;
 }
 
-export function BarberCard({ barber: b, today, onPatch }: BarberCardProps) {
+export function BarberCard({ barber: b, today, onPatch, onDelete }: BarberCardProps) {
   const advances = today?.advances ?? 0;
   return (
     <div className={`eq${b.active ? '' : ' off'}`} data-b={b.id}>
@@ -54,12 +57,17 @@ export function BarberCard({ barber: b, today, onPatch }: BarberCardProps) {
       </div>
       <HoursEditor barber={b} onChange={(day, apply) => onPatch((x) => apply(x.hours[day] as DayHours))} />
       <div className="eqS">
-        Hoy: <b>{today?.appointments ?? 0}</b> turnos · <b>{money(today?.sales ?? 0)}</b> en ventas
-        {advances > 0 && (
-          <>
-            {' '}· adelanto <b>{money(advances)}</b>
-          </>
-        )}
+        <span>
+          Hoy: <b>{today?.appointments ?? 0}</b> turnos · <b>{money(today?.sales ?? 0)}</b> en ventas
+          {advances > 0 && (
+            <>
+              {' '}· adelanto <b>{money(advances)}</b>
+            </>
+          )}
+        </span>
+        <button className="ib eqDel" type="button" title="Eliminar barbero" aria-label={`Eliminar a ${b.name}`} onClick={onDelete}>
+          <TrashIcon />
+        </button>
       </div>
     </div>
   );

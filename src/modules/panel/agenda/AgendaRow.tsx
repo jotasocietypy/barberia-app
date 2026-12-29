@@ -5,8 +5,22 @@ import { formatMinutes, startMs } from '@/lib/dates';
 import { money, whatsappLink } from '@/lib/format';
 import { BanIcon, CheckIcon, TrashIcon, WhatsappSimpleIcon } from '@/modules/shared/icons';
 
+/** Qué botones ve la cuenta (según los permisos de su rol). */
+export interface AgendaActions {
+  /** Cobrar (módulo de caja + permiso). */
+  charge: boolean;
+  /** Marcar atendido. */
+  mark: boolean;
+  cancel: boolean;
+  /** Eliminar turnos cancelados. */
+  remove: boolean;
+  /** Ver el teléfono (botón de recordatorio por WhatsApp). */
+  phone: boolean;
+}
+
 interface AgendaRowProps {
   item: AgendaItem;
+  actions: AgendaActions;
   barberName: string;
   businessName: string;
   /** Texto del día para el recordatorio ("jueves, 17 de diciembre"). */
@@ -24,9 +38,9 @@ interface AgendaRowProps {
 const reminderNumber = (a: AgendaItem): string =>
   a.whatsapp || (a.customerPhone ? '549' + a.customerPhone.replace(/^0|^54|^549/, '') : '');
 
-export function AgendaRow({ item: a, barberName, businessName, dayLabel, cashEnabled, nowMs, onCharge, onToggleAttended, onCancel, onDelete }: AgendaRowProps) {
+export function AgendaRow({ item: a, actions, barberName, businessName, dayLabel, cashEnabled, nowMs, onCharge, onToggleAttended, onCancel, onDelete }: AgendaRowProps) {
   const names = a.lines.map((l) => l.name).join(' + ');
-  const num = reminderNumber(a);
+  const num = actions.phone ? reminderNumber(a) : '';
   const reminder = num
     ? whatsappLink(num, `Hola ${a.customerName}! Te recordamos tu turno en ${businessName}: ${names}, ${dayLabel} a las ${formatMinutes(a.start)}. ¡Te esperamos!`)
     : '';
@@ -34,7 +48,7 @@ export function AgendaRow({ item: a, barberName, businessName, dayLabel, cashEna
   const done = a.status === 'attended' || charged;
   const cancelled = a.status === 'cancelled';
   // Cancelar: solo un turno confirmado que todavía no empezó (si ya pasó, se marca "no se presentó").
-  const canCancel = !a.isSample && a.status === 'confirmed' && !charged && startMs(a.date, a.start) > nowMs;
+  const canCancel = actions.cancel && !a.isSample && a.status === 'confirmed' && !charged && startMs(a.date, a.start) > nowMs;
 
   if (cancelled) {
     return (
@@ -45,7 +59,7 @@ export function AgendaRow({ item: a, barberName, businessName, dayLabel, cashEna
           <small>{names} · {barberName} · {money(a.totalPrice)}</small>
         </span>
         <span className="acts">
-          {a.isSample ? null : (
+          {a.isSample || !actions.remove ? null : (
             <button className="ib" type="button" title="Eliminar turno" aria-label="Eliminar turno" onClick={() => onDelete(a)}>
               <TrashIcon />
             </button>
@@ -72,12 +86,14 @@ export function AgendaRow({ item: a, barberName, businessName, dayLabel, cashEna
             <WhatsappSimpleIcon />
           </a>
         ) : null}
-        {cashEnabled && !charged ? (
+        {cashEnabled && actions.charge && !charged ? (
           <button className="ib cob" type="button" title="Cobrar turno" aria-label="Cobrar turno" onClick={() => onCharge(a)}>₲</button>
         ) : null}
-        <button className="ib" type="button" title="Marcar atendido" aria-label="Marcar atendido" onClick={() => onToggleAttended(a)}>
-          <CheckIcon />
-        </button>
+        {actions.mark ? (
+          <button className="ib" type="button" title="Marcar atendido" aria-label="Marcar atendido" onClick={() => onToggleAttended(a)}>
+            <CheckIcon />
+          </button>
+        ) : null}
         {canCancel ? (
           <button className="ib" type="button" title="Cancelar turno" aria-label="Cancelar turno" onClick={() => onCancel(a)}>
             <BanIcon />

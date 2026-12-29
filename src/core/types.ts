@@ -376,6 +376,80 @@ export interface AdminSnapshot {
   modules: Modules;
 }
 
+/* ───────────── Acceso al panel (paso 4) ───────────── */
+
+/** Permisos que existen en la base (tabla `permissions`). Los roles son datos: un rol nuevo no cambia este tipo. */
+export type Permission =
+  | 'agenda.view_all'
+  | 'agenda.view_own'
+  | 'appointments.mark_attendance'
+  | 'appointments.view_phone'
+  | 'appointments.create_counter'
+  | 'appointments.cancel'
+  | 'appointments.reschedule'
+  | 'appointments.delete'
+  | 'catalog.manage'
+  | 'team.manage'
+  | 'business.manage'
+  | 'closures.manage'
+  | 'users.manage'
+  | 'cash.view_all'
+  | 'cash.view_own'
+  | 'cash.charge'
+  | 'cash.void'
+  | 'reports.view';
+
+/**
+ * Lo que la pantalla sabe de la cuenta que inició sesión, en la barbería del subdominio.
+ * Sirve para mostrar u ocultar; quien protege de verdad es la base (RLS y funciones).
+ * No incluye ningún token: la sesión vive en una cookie HttpOnly que solo lee el servidor.
+ */
+export interface PanelAccess {
+  email: string;
+  tenantId: string;
+  tenantName: string;
+  /** false si la barbería está suspendida. */
+  tenantUsable: boolean;
+  roleCode: string;
+  /** "Dueño", "Barbero"… (para mostrar). */
+  roleName: string;
+  /** Barbero vinculado a la cuenta (id de la base), si tiene. */
+  barberId: string | null;
+  barberName: string | null;
+  /** Permisos que le valen hoy (ya descontados los módulos no contratados). */
+  permissions: Permission[];
+  /** Tiene activada la verificación en dos pasos. */
+  hasMfa: boolean;
+  /** Etiqueta de la cuenta en la marca del equipo: si cambia, en este navegador ingresó otra cuenta. */
+  accountTag: string;
+  /** Admin de plataforma en modo soporte (solo lectura salvo que active la edición). */
+  isSupport: boolean;
+  /** Modo soporte: hasta cuándo está activada la edición (ISO), o null si es solo lectura. */
+  supportEditUntil: string | null;
+}
+
+/** Una cuenta del panel de la barbería (pestaña Equipo → Cuentas del panel). */
+export interface TeamAccount {
+  membershipId: string;
+  email: string;
+  roleCode: string;
+  roleName: string;
+  barberName: string | null;
+  active: boolean;
+  /** Invitada que todavía no eligió su contraseña. */
+  pending: boolean;
+  hasMfa: boolean;
+  /** Es la cuenta de quien está mirando. */
+  isMe: boolean;
+}
+
+export interface TeamData {
+  accounts: TeamAccount[];
+  /** Barberos de la base (para vincular una cuenta nueva). */
+  barbers: { id: string; name: string; hasAccount: boolean }[];
+  roles: { code: string; name: string; requiresBarber: boolean }[];
+}
+
 /* ───────────── Errores ───────────── */
 
 export type ApiErrorCode =

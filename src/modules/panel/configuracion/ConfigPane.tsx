@@ -43,7 +43,7 @@ export function ConfigPane() {
         <section className="card">
           <h3>Colores</h3>
           <div className="aBody" style={{ padding: 0 }}>
-            <ColorField id="cfOr" label="Color principal" note="Botones, ticket del turno y detalles destacados." value={cfg.primaryColor} swatches={SWATCHES.primaryColor} onChange={(c) => set({ primaryColor: c })} />
+            <ColorField id="cfOr" label="Color principal" note="Botones, ticket del turno, pantalla de ingreso al panel y detalles destacados." value={cfg.primaryColor} swatches={SWATCHES.primaryColor} onChange={(c) => set({ primaryColor: c })} />
             <ColorField id="cfDk" label="Color oscuro" note="Fondo de la pantalla de bienvenida en modo noche, pie de página y barra inferior en el celular." value={cfg.darkColor} swatches={SWATCHES.darkColor} onChange={(c) => set({ darkColor: c })} />
             <div>
               <button className="btn ghost" id="cfRst" type="button" onClick={() => set({ primaryColor: DEFAULT_CONFIG.primaryColor, darkColor: DEFAULT_CONFIG.darkColor })}>
@@ -97,7 +97,7 @@ export function ConfigPane() {
           onPick={(i, id) => edit((d) => { d.config.coverPhotoIds[i] = id; })}
         />
       </div>
-      <p className="note">Lo que cambies se ve solo en esta pestaña como vista previa. El resto de la página cambia recién al tocar Guardar.</p>
+      <p className="note">Lo que cambies se ve solo en esta pestaña como vista previa. Al tocar Guardar se aplica a toda la app: reserva, enlace del turno, panel y pantalla de ingreso.</p>
     </>
   );
 

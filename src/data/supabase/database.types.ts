@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "appointment_lines": {
+            "account_codes": {
+                  Row: {
+                    "attempts": number,"code_hash": string,"created_at": string,"expires_at": string,"id": string,"new_email": string | null,"purpose": string,"session_id": string,"used_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempts"?: number,"code_hash": string,"created_at"?: string,"expires_at": string,"id"?: string,"new_email"?: string | null,"purpose": string,"session_id": string,"used_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "attempts"?: number,"code_hash"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"new_email"?: string | null,"purpose"?: string,"session_id"?: string,"used_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"appointment_lines": {
                   Row: {
                     "appointment_id": string,"id": string,"minutes": number,"name": string,"position": number,"price": number,"service_id": string | null,"tenant_id": string
                   }
@@ -233,6 +247,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"mail_sends": {
+                  Row: {
+                    "key": string,"sent_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"sent_at"?: string
+                  }
+                  Update: {
+                    "key"?: string,"sent_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"memberships": {
                   Row: {
                     "active": boolean,"barber_id": string | null,"created_at": string,"id": string,"role_code": string,"tenant_id": string,"updated_at": string,"user_id": string
@@ -409,14 +437,14 @@ isOneToOne: false
                   ]
                 },"support_sessions": {
                   Row: {
-                    "admin_user_id": string,"id": string,"started_at": string,"tenant_id": string
+                    "admin_user_id": string,"edit_until": string | null,"id": string,"started_at": string,"tenant_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_user_id": string,"id"?: string,"started_at"?: string,"tenant_id": string
+                    "admin_user_id": string,"edit_until"?: string | null,"id"?: string,"started_at"?: string,"tenant_id": string
                   }
                   Update: {
-                    "admin_user_id"?: string,"id"?: string,"started_at"?: string,"tenant_id"?: string
+                    "admin_user_id"?: string,"edit_until"?: string | null,"id"?: string,"started_at"?: string,"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -586,6 +614,14 @@ isOneToOne: true
         isOneToOne: false
         isSetofReturn: true
       } },
+"current_session_id":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"deactivate_barber":
+{ Args: { "p_barber": string }; Returns: {
+              "appointment_id": string,"customer_name": string,"customer_whatsapp": string,"new_barber_id": string,"new_barber_name": string,"starts_at": string
+            }[]
+                           },
 "delete_appointment":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -616,17 +652,42 @@ isOneToOne: true
 "is_platform_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"issue_account_code":
+{ Args: { "p_new_email"?: string,"p_purpose": string,"p_session": string,"p_user": string }; Returns: string
+                           },
 "lock_by_code":
 { Args: { "p_code_hash": string,"p_tenant": string }; Returns: string
                            },
 "lock_for_panel":
 { Args: { "p_id": string,"p_permission": string,"p_status"?: string }; Returns: string
                            },
+"mail_allowed":
+{ Args: { "p_key": string }; Returns: boolean
+                           },
+"mfa_ok":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"mfa_reset_target":
+{ Args: { "p_membership": string }; Returns: string
+                           },
 "move_appointment":
 { Args: { "p_barber": string,"p_channel": string,"p_count": boolean,"p_date": string,"p_id": string,"p_start": number }; Returns: string
                            },
 "my_barber_id":
 { Args: { "p_tenant": string }; Returns: string
+                           },
+"my_panel_access":
+{ Args: { "p_slug": string }; Returns: {
+              "barber_id": string,"barber_name": string,"is_support": boolean,"permissions": (string)[],"role_code": string,"role_name": string,"support_edit_until": string,"tenant_id": string,"tenant_name": string,"tenant_usable": boolean
+            }[]
+                           },
+"my_second_step":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "required": boolean,"verified": boolean
+            }[]
+                           },
+"needs_second_step":
+{ Args: { "p_user": string }; Returns: boolean
                            },
 "place_new_appointment":
 { Args: { "p_barber": string,"p_channel": string,"p_code_hash"?: string,"p_created_by"?: string,"p_customer_name"?: string,"p_customer_phone"?: string,"p_customer_whatsapp"?: string,"p_date": string,"p_service_ids": (string)[],"p_start": number,"p_tenant": string }; Returns: string
@@ -688,6 +749,12 @@ isOneToOne: true
 "services_minutes":
 { Args: { "p_service_ids": (string)[],"p_tenant": string }; Returns: number
                            },
+"session_verified":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"set_membership_active":
+{ Args: { "p_active": boolean,"p_membership": string }; Returns: undefined
+                           },
 "shop_day_window":
 { Args: { "p_date": string,"p_tenant": string }; Returns: {
               "close_min": number,"open_min": number
@@ -698,11 +765,33 @@ isOneToOne: true
               "barber_id": string,"cleanup": number,"starts_at": string
             }[]
                            },
+"support_can_edit":
+{ Args: { "p_tenant": string }; Returns: boolean
+                           },
+"support_enter":
+{ Args: { "p_slug": string }; Returns: string
+                           },
+"support_set_edit":
+{ Args: { "p_minutes": number,"p_slug": string }; Returns: string
+                           },
+"team_accounts":
+{ Args: { "p_tenant": string }; Returns: {
+              "active": boolean,"barber_id": string,"barber_name": string,"email": string,"has_mfa": boolean,"is_me": boolean,"last_sign_in_at": string,"membership_id": string,"pending": boolean,"role_code": string,"role_name": string
+            }[]
+                           },
 "tenant_has_module":
 { Args: { "p_module": string,"p_tenant": string }; Returns: boolean
                            },
 "tenant_is_usable":
 { Args: { "p_tenant": string }; Returns: boolean
+                           },
+"validate_new_member":
+{ Args: { "p_barber": string,"p_email": string,"p_role": string,"p_tenant": string }; Returns: undefined
+                           },
+"verify_account_code":
+{ Args: { "p_code": string,"p_purpose": string }; Returns: {
+              "new_email": string,"status": string
+            }[]
                            }
           }
           Enums: {

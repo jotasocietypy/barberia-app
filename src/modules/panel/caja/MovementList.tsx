@@ -14,7 +14,8 @@ interface MovementListProps {
   movements: CashMovement[] | null;
   barberName: (id: string) => string;
   armedId: string | null;
-  onVoid: (m: CashMovement) => void;
+  /** Sin esto (sin permiso de anular), no se muestra el botón. */
+  onVoid?: (m: CashMovement) => void;
 }
 
 export function MovementList({ movements, barberName, armedId, onVoid }: MovementListProps) {
@@ -52,7 +53,7 @@ export function MovementList({ movements, barberName, armedId, onVoid }: Movemen
             </span>
             <span className="acts">
               <span className={`amt${negative ? ' neg' : ''}`}>{negative ? '−' : '+'}{money(m.amount)}</span>
-              {m.isSample ? null : (
+              {m.isSample || !onVoid ? null : (
                 <button className={`ib${armed ? ' arm' : ''}`} type="button" title="Eliminar movimiento" aria-label="Eliminar movimiento" onClick={() => onVoid(m)}>
                   {armed ? '¿Eliminar?' : <TrashIcon />}
                 </button>
