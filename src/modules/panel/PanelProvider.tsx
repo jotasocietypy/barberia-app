@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ApiError, type AdminSnapshot, type DateKey, type Modules, type MovementType, type PanelAccess, type Permission } from '@/core/types';
-import { useApi, useSite } from '@/modules/shared/AppProviders';
+import { useSite } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { useNavGuard } from '@/modules/shared/NavGuard';
 
 export type TabId = 'resumen' | 'agenda' | 'caja' | 'equipo' | 'servicios' | 'reportes' | 'negocio' | 'config' | 'cuenta';
@@ -107,7 +108,7 @@ const DEFAULT_MODULES: Modules = { cash: true };
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 
 export function PanelProvider({ access, children }: { access: PanelAccess; children: ReactNode }) {
-  const api = useApi();
+  const api = usePanelApi();
   const { reload } = useSite();
   const { setDirty: setGuardDirty } = useNavGuard();
 

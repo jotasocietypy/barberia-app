@@ -18,9 +18,7 @@ import { fromDbError } from './errors';
  * y *_booking.sql), probadas con pgTAP. Acá solo se valida la forma de los datos, se genera el código del
  * enlace, se normaliza el teléfono y se traduce la respuesta a los tipos que usan las pantallas.
  *
- * Todavía no lo llama ninguna pantalla: en el paso 5 se conecta detrás de rutas del servidor, que además
- * aplican el anti-bot (Turnstile) y el límite de pedidos por IP (Upstash) antes de llegar acá.
- * Las rutas públicas tienen que forzar `channel: 'online'`; 'counter' es solo para el panel con sesión.
+ * Lo llama `public-api.ts`, que fuerza `channel: 'online'`; 'counter' es solo para el panel con sesión.
  */
 
 type View = Database['public']['CompositeTypes']['public_appointment_view'];
@@ -106,10 +104,11 @@ export function bookingService(db: Db = serviceDb()) {
     /** Horarios del día para esos servicios; los que no se pueden tomar vienen con `free: false`. */
     async getAvailability(tenantId: string, q: AvailabilityQuery): Promise<Availability> {
       checkDate(q.date);
-      checkServices(q.serviceIds);
       const exclude = q.ignoreAppointmentCode ? await appointmentIdByCode(tenantId, q.ignoreAppointmentCode) : null;
+      // Al reprogramar, la base usa la duración guardada en el turno: los servicios no hacen falta.
+      if (!exclude) checkServices(q.serviceIds);
       const { data, error } = await db.rpc('get_availability', {
-        p_tenant: tenantId, p_barber: nullable(barberParam(q.barberId)), p_date: q.date, p_service_ids: q.serviceIds,
+        p_tenant: tenantId, p_barber: nullable(barberParam(q.barberId)), p_date: q.date, p_service_ids: exclude ? [] : q.serviceIds,
         p_channel: q.channel ?? 'online', ...(exclude ? { p_exclude_appointment: exclude } : {}),
       });
       if (error) throw fromDbError(error);

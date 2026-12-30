@@ -4,7 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { ApiError, type AgendaItem, type DateKey } from '@/core/types';
 import { addDays, capitalize, dateKey, formatDay, formatMinutes, parseDateKey, startOfDay } from '@/lib/dates';
 import { money } from '@/lib/format';
-import { useApi, useSite } from '@/modules/shared/AppProviders';
+import { useSite } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { ConfirmDialog } from '@/modules/shared/ConfirmDialog';
 import { usePanel, usePanelSubtitle } from '../PanelProvider';
 import { KpiCard } from '../shared/KpiCard';
@@ -15,7 +16,7 @@ import { AgendaList } from './AgendaList';
 import { CounterAppointmentModal } from './CounterAppointmentModal';
 
 export function AgendaPane() {
-  const api = useApi();
+  const api = usePanelApi();
   const { site } = useSite();
   const { refreshKey, bump, modules, openMovement, can, ownBarberId, saved } = usePanel();
   const barberName = useBarberName();

@@ -3,7 +3,7 @@
 import type { ChangeEvent } from 'react';
 import { BUILTIN_PHOTOS } from '@/core/constants';
 import type { AdminSnapshot } from '@/core/types';
-import { useApi } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { uploadImages } from '../servicios/uploadImages';
 
 interface CoverPickerProps {
@@ -21,7 +21,7 @@ function uploadedOptions(draft: AdminSnapshot): [string, string][] {
 }
 
 export function CoverPicker({ draft, onEnabled, onPick }: CoverPickerProps) {
-  const api = useApi();
+  const api = usePanelApi();
   const { coverEnabled, coverPhotoIds } = draft.config;
   const uploaded = uploadedOptions(draft);
 

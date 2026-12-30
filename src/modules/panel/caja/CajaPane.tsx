@@ -5,7 +5,7 @@ import type { CashMovement, DateKey, PayMethod } from '@/core/types';
 import { PAY_METHOD_LABEL } from '@/core/constants';
 import { addDays, dateKey, formatDay, parseDateKey, startOfDay } from '@/lib/dates';
 import { money } from '@/lib/format';
-import { useApi } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { usePanel, usePanelSubtitle } from '../PanelProvider';
 import { KpiCard } from '../shared/KpiCard';
 import { useBarberName } from '../shared/useBarberName';
@@ -15,7 +15,7 @@ import { MovementList } from './MovementList';
 const METHODS = Object.keys(PAY_METHOD_LABEL) as PayMethod[];
 
 export function CajaPane() {
-  const api = useApi();
+  const api = usePanelApi();
   const { refreshKey, bump, openMovement, can } = usePanel();
   const barberName = useBarberName();
 

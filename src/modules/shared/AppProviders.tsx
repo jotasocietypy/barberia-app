@@ -1,17 +1,19 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { getApi, type ApiClient } from '@/data';
-import type { PublicSite } from '@/core/types';
+import { getApi, type PublicApi } from '@/data';
+import { ApiError, type PublicSite } from '@/core/types';
 import { ensureFontLink, setThemeVars } from '@/lib/theme';
 import { NavGuardProvider } from './NavGuard';
 import { BookingProvider } from '@/modules/booking/BookingProvider';
+import { SiteGate } from './SiteGate';
 
 /* ───── Acceso a la capa de datos ───── */
 
-const ApiContext = createContext<ApiClient | null>(null);
+const ApiContext = createContext<PublicApi | null>(null);
 
-export function useApi(): ApiClient {
+/** Datos de las páginas del cliente (la base real). En el panel se usa `usePanelApi`. */
+export function useApi(): PublicApi {
   const api = useContext(ApiContext);
   if (!api) throw new Error('useApi debe usarse dentro de <AppProviders>');
   return api;
@@ -19,30 +21,47 @@ export function useApi(): ApiClient {
 
 /* ───── Datos públicos de la barbería (se cargan una vez y se aplican colores/letras) ───── */
 
-interface SiteState {
-  /** null mientras carga. */
+/** Por qué no se pudieron cargar los datos: la dirección no existe, la barbería está suspendida, o falló la conexión. */
+export type SiteProblem = 'not_found' | 'unavailable' | 'connection';
+
+export interface SiteState {
+  /** null mientras carga (o si hubo un problema). */
   site: PublicSite | null;
+  problem: SiteProblem | null;
   /** Vuelve a pedir los datos públicos (por ejemplo tras guardar en el panel). */
   reload: () => Promise<void>;
 }
 
-const SiteContext = createContext<SiteState>({ site: null, reload: async () => {} });
+/** Exportado solo para que el panel lo reemplace por sus datos (`PanelDataProvider`). */
+export const SiteContext = createContext<SiteState>({ site: null, problem: null, reload: async () => {} });
 
 export function useSite(): SiteState {
   return useContext(SiteContext);
 }
 
+const problemOf = (e: unknown): SiteProblem =>
+  e instanceof ApiError ? (e.code === 'not_found' ? 'not_found' : 'unavailable') : 'connection';
+
 function SiteProvider({ children }: { children: ReactNode }) {
   const api = useApi();
   const [site, setSite] = useState<PublicSite | null>(null);
+  const [problem, setProblem] = useState<SiteProblem | null>(null);
 
   const reload = useCallback(async () => {
-    setSite(await api.getSite());
+    try {
+      setSite(await api.getSite());
+      setProblem(null);
+    } catch (e) {
+      setProblem(problemOf(e));
+    }
   }, [api]);
 
   useEffect(() => {
     let alive = true;
-    api.getSite().then((s) => alive && setSite(s));
+    api.getSite().then(
+      (s) => alive && setSite(s),
+      (e) => alive && setProblem(problemOf(e)),
+    );
     return () => {
       alive = false;
     };
@@ -55,17 +74,21 @@ function SiteProvider({ children }: { children: ReactNode }) {
     document.body.classList.toggle('lday', site.config.landingMode === 'light');
   }, [site]);
 
-  const value = useMemo(() => ({ site, reload }), [site, reload]);
+  const value = useMemo(() => ({ site, problem, reload }), [site, problem, reload]);
   return <SiteContext.Provider value={value}>{children}</SiteContext.Provider>;
 }
 
-export function AppProviders({ children }: { children: ReactNode }) {
+/** `header` va aparte para que siga a la vista aunque `SiteGate` reemplace la página por un aviso. */
+export function AppProviders({ header, children }: { header: ReactNode; children: ReactNode }) {
   const api = useMemo(() => getApi(), []);
   return (
     <ApiContext.Provider value={api}>
       <SiteProvider>
         <NavGuardProvider>
-          <BookingProvider>{children}</BookingProvider>
+          <BookingProvider>
+            {header}
+            <SiteGate>{children}</SiteGate>
+          </BookingProvider>
         </NavGuardProvider>
       </SiteProvider>
     </ApiContext.Provider>

@@ -1,15 +1,11 @@
-import type { ApiClient } from './api';
-import { createMockApi } from './mock';
+import type { PublicApi } from './api';
+import { createHttpApi } from './http';
 
-let client: ApiClient | null = null;
+let client: PublicApi | null = null;
 
-/**
- * Único punto donde se elige la implementación de la capa de datos.
- * Paso 1: mock en el navegador. Paso 3+: cliente HTTP contra la API real.
- */
-export function getApi(): ApiClient {
-  if (!client) client = createMockApi();
-  return client;
+/** Datos de las páginas del cliente: la base real, a través del servidor. */
+export function getApi(): PublicApi {
+  return (client ??= createHttpApi());
 }
 
-export type { ApiClient } from './api';
+export type { ApiClient, PublicApi } from './api';

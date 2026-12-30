@@ -1,7 +1,7 @@
 'use client';
 
 import type { ChangeEvent } from 'react';
-import { useApi } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { uploadImages } from './uploadImages';
 
 interface PhotoStripProps {
@@ -18,7 +18,7 @@ interface PhotoStripProps {
 
 /** Miniaturas de fotos con "×" y botón "+ Agregar fotos" (`.svPh`). */
 export function PhotoStrip({ photoIds, altFor, uploadLabel, showCount, onAdd, onRemove }: PhotoStripProps) {
-  const api = useApi();
+  const api = usePanelApi();
 
   const onFiles = async (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target;

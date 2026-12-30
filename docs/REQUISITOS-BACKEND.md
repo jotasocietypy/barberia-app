@@ -1,4 +1,4 @@
-# Requisitos del back (acordados, todavía NO implementados)
+# Requisitos del back (acordados; el avance está en "Dónde quedamos" de `CLAUDE.md`)
 
 > ## ⚠️ REGLA FIJA: EL TOKEN DE SESIÓN NUNCA VA EN EL `localStorage`
 > **Decisión tomada, no se negocia.** Aplica a todos los roles (dueño, barbero, admin de plataforma).
@@ -6,7 +6,7 @@
 > - La sesión la maneja **el back**: el inicio de sesión, la renovación y el cierre pasan por el servidor de Next.js (acciones de servidor y rutas de API), y la sesión viaja en una **cookie `HttpOnly` + `Secure` + `SameSite=Lax`**. El navegador la manda sola, pero el código de la página no puede leerla.
 > - **Cuidado con Supabase:** su librería para el navegador guarda la sesión en `localStorage` **por defecto**. No se usa para iniciar sesión desde el navegador. Se usa `@supabase/ssr` del lado del servidor, con las cookies configuradas como `HttpOnly`.
 > - **Por qué:** si se cuela código en la página (XSS, una extensión, una librería comprometida), puede leer el `localStorage` y robar la sesión. Una cookie `HttpOnly` no se puede leer desde la página.
-> - **A resolver en el paso 5:** la agenda en tiempo real (Realtime) necesita un token en el navegador. Las opciones son un token de vida corta que viva solo en memoria, o pasar los avisos por el servidor. **Nunca en `localStorage`.**
+> - **Resuelto en el paso 5:** la agenda se actualiza sola preguntándole al servidor cada 15 segundos, sin Realtime en el navegador. Así **ningún token llega a la página**, ni siquiera en memoria.
 > - Los datos de prueba del paso 1 (`filo.mock.*` en `localStorage`) no son sesiones y desaparecen al conectar el back real.
 
 ## Stack previsto (fuente de verdad)
@@ -153,9 +153,9 @@ El turno guarda una **copia de cada servicio** (nombre, precio y duración de es
 
 ## Notificaciones por nuevas reservas
 - **Correo al dueño** por cada reserva (también reprogramaciones y cancelaciones). El barbero puede recibir las suyas.
-- Cada usuario elige: un correo por reserva o un resumen diario, para no saturar la bandeja.
-- **En el panel, en tiempo real** (Supabase Realtime): el turno aparece solo en la agenda del barbero, con aviso sonoro opcional. Solo funciona con la pestaña abierta.
-- **Primera etapa:** solo correo y tiempo real en el panel.
+- Paso 5: **un correo por cada reserva, cancelación o reprogramación, con opción de apagarlo**. El **resumen diario** pasa al paso 6, con las tareas programadas (decisión tomada, 29/12/2026).
+- **En el panel, la agenda se actualiza sola** (decisión del paso 5, reemplaza a Supabase Realtime): le pregunta al servidor **cada 15 segundos mientras la pestaña está a la vista**, con aviso sonoro opcional. Un turno nuevo puede tardar esos segundos en aparecer. Si algún día queda corto, se pasa a Realtime sin rehacer pantallas.
+- **Primera etapa:** solo correo (uno por aviso) y la agenda que se actualiza sola.
 - **Fase posterior (mucho más adelante):** notificaciones push del navegador, instalando el panel en el celular como PWA. Se envían desde el servidor, no desde Supabase directamente. En iPhone requiere instalar la PWA en la pantalla de inicio.
 - Sin API de Meta: no hay avisos por WhatsApp.
 
@@ -197,6 +197,25 @@ El turno guarda una **copia de cada servicio** (nombre, precio y duración de es
   - En solo lectura ve todas las pestañas; las de edición (Equipo, Servicios, Mi negocio, Configuración) se ven bloqueadas y no hay Guardar. La base no le deja cambiar nada (probado).
   - **"Activar edición"** (con confirmación) la abre por **30 minutos** (la base acepta hasta 60) y solo en esa barbería; "Terminar edición" la cierra. Tampoco puede dejar una barbería sin dueño.
   - Hasta que exista el panel de plataforma (paso 6 del plan), se entra escribiendo la dirección de la barbería.
+
+## Paso 5: conectar el front (decisiones del 29/12/2026)
+Se hace en cuatro partes, cada una con su rama y su PR:
+1. **Reserva del cliente** (`feat/conectar-reservas`): datos públicos, horarios, reservar y la página del enlace.
+2. **Día a día del panel:** Agenda, Caja, Resumen y Reportes. Suma el botón **"No se presentó"** y **ver días pasados** en la agenda.
+3. **Edición del panel:** Equipo, Servicios, Mi negocio, Configuración y fotos en Storage. Suma la pantalla de **cierres y feriados**, desactivar barbero (lista "sin lugar") y eliminarlo.
+4. **Avisos:** agenda que se actualiza sola y correos al dueño.
+
+**Para más adelante** (cuando lo pida la barbería piloto): reprogramar desde el panel, y las pantallas de la pausa de limpieza y del orden de "el primero libre". La base ya lo soporta.
+
+### Cómo quedó la parte 1
+- **Un solo punto de entrada público:** `POST /api/public/<acción>` (`src/server/public-api.ts`), más `GET /api/site` con los datos públicos (caché de 1 minuto). El código del enlace viaja en el cuerpo del pedido, no en la dirección de la API. **El anti-bot y el límite por IP van ahí**, antes de cada acción.
+- ⚠️ **No publicar la reserva en internet hasta tener Turnstile y Upstash** (paso 3, parte 2).
+- **Barbería inexistente o suspendida:** las páginas públicas muestran un aviso; el ingreso y el panel siguen accesibles.
+- **"Hoy de … a …"** (portada y pie) tiene en cuenta feriados, cierres y días abiertos a propósito.
+- **Correo con el enlace:** se manda al reservar (si el cliente lo puso) o desde la pantalla de éxito. Si falla, el turno queda reservado igual y la pantalla vuelve a ofrecer el envío. No se guarda el correo: para limitar envíos queda, hasta que se limpia (después de 1 día), una huella irreversible. El correo no incluye el nombre que escribió el cliente, para que nadie lo use para mandar mensajes a terceros.
+- **Reprogramar** calcula los horarios con la duración que el turno tenía al reservar, aunque el servicio haya cambiado o ya no exista.
+- **Hasta terminar las partes 2 y 3, el panel sigue con datos de prueba** (lo avisa en pantalla): no muestra las reservas reales y lo que se edita ahí no se ve en la reserva.
+- **Falta (paso 5, parte 3):** fotos subidas (hoy solo se ven las incluidas), que Guardar renueve la caché de los datos públicos, y el título de la pestaña del navegador con el nombre de cada barbería (hoy fijo en "Filo").
 
 ## Velocidad y escala
 - Hasta 150-200 personas navegando a la vez por barbería.

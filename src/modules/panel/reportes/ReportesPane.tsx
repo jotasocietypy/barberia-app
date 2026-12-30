@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Report } from '@/core/types';
 import { formatShortDay } from '@/lib/dates';
 import { money } from '@/lib/format';
-import { useApi } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { usePanel, usePanelSubtitle } from '../PanelProvider';
 import { BarChart } from './BarChart';
 import { KpiCard } from '../shared/KpiCard';
@@ -18,7 +18,7 @@ const PERIODS: [number, string][] = [
 const STORAGE_KEY = 'filo.rpN';
 
 export function ReportesPane() {
-  const api = useApi();
+  const api = usePanelApi();
   const { refreshKey } = usePanel();
   // El panel solo monta esta pestaña en el navegador (después de la carga), así que leer localStorage acá es seguro.
   const [days, setDays] = useState(() => {

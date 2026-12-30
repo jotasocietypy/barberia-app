@@ -43,6 +43,8 @@ export function describeBookingError(e: unknown): { message: string; reloadSlots
         return { message: 'Ya llegaste al máximo de turnos activos con ese teléfono.', reloadSlots: false };
       case 'not_allowed':
         return { message: 'Este turno ya no se puede reprogramar desde acá. Escribile a la barbería.', reloadSlots: false };
+      case 'invalid':
+        return { message: e.message, reloadSlots: false };
       default:
         break;
     }

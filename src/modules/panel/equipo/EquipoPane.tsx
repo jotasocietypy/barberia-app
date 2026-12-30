@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { defaultHours } from '@/core/constants';
 import type { ActivityItem, Barber, DaySummary } from '@/core/types';
 import { dateKey } from '@/lib/dates';
-import { useApi } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { ConfirmDialog } from '@/modules/shared/ConfirmDialog';
 import { usePanel, usePanelSubtitle } from '../PanelProvider';
 import { AccountsCard } from './AccountsCard';
@@ -38,7 +38,7 @@ const saveView = (v: TeamView) => {
 };
 
 export function EquipoPane() {
-  const api = useApi();
+  const api = usePanelApi();
   const { draft, saved, edit, refreshKey, can, access } = usePanel();
   const [summary, setSummary] = useState<DaySummary | null>(null);
   const [filter, setFilter] = useState('');
