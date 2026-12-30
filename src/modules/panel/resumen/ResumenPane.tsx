@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo } from 'react';
-import { useApi } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { capitalize, dateKey, formatDay, formatMinutes } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { usePanel, usePanelSubtitle } from '../PanelProvider';
@@ -11,7 +11,7 @@ import { useBarberName } from '../shared/useBarberName';
 import { useLoad } from '../shared/useLoad';
 
 export function ResumenPane() {
-  const api = useApi();
+  const api = usePanelApi();
   const { refreshKey, modules, setTab, openMovement, can } = usePanel();
   const barberName = useBarberName();
   const today = useMemo(() => new Date(), []);

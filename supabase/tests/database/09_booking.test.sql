@@ -46,6 +46,12 @@ insert into public.closures (tenant_id, barber_id, kind, starts_on, ends_on) val
   ('aaaaaaaa-0000-0000-0000-00000000000a', null, 'other',
    (now() at time zone 'UTC')::date + 5, (now() at time zone 'UTC')::date + 5);
 
+-- Los feriados se abren a propósito: si no, las pruebas fallarían cuando alguna de sus fechas cae en uno.
+insert into public.day_openings (tenant_id, date)
+select t.id, (now() at time zone 'UTC')::date + n
+  from public.tenants t, generate_series(-2, 62) n
+ where t.id in ('aaaaaaaa-0000-0000-0000-00000000000a', 'bbbbbbbb-0000-0000-0000-00000000000b');
+
 -- ───────────── Atajos ─────────────
 create function pg_temp.h(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
 create function pg_temp.d(n integer) returns date language sql as $$ select (now() at time zone 'UTC')::date + n $$;

@@ -110,7 +110,7 @@ export interface PublicSite {
   services: Service[];
   /** Solo barberos activos. */
   barbers: PublicBarber[];
-  /** 7 elementos indexados por `Date.getDay()`. */
+  /** 7 elementos indexados por `Date.getDay()`. El de hoy ya tiene en cuenta feriados y cierres. */
   weekHours: ShopDayHours[];
   /** Reglas de reserva vigentes (las aplica el back; el front solo las usa para dibujar). */
   rules: BookingRules;
@@ -187,6 +187,12 @@ export interface PublicAppointment {
   /** Calculado por el back según las reglas de cancelación. */
   canCancel: boolean;
   canReschedule: boolean;
+}
+
+/** Respuesta de reservar. */
+export interface BookingResult extends PublicAppointment {
+  /** Se pidió mandar el enlace por correo y salió bien. (Si falla, el turno queda reservado igual.) */
+  emailSent?: boolean;
 }
 
 export type BarberChoice = string | 'any';

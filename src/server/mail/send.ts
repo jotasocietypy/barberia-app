@@ -28,6 +28,7 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     if (process.env.RESEND_API_KEY) {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: `${fromName} <${from}>`, to: [mail.to], subject: mail.subject, html: mail.html, text: mail.text }),
       });
@@ -37,6 +38,7 @@ export async function sendMail(mail: Mail): Promise<boolean> {
     if (isLocalBase()) {
       const res = await fetch(`${process.env.MAILPIT_URL || 'http://127.0.0.1:54324'}/api/v1/send`, {
         method: 'POST',
+        signal: AbortSignal.timeout(8000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           From: { Email: from, Name: fromName },

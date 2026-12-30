@@ -7,6 +7,7 @@ import type {
   AppointmentCode,
   Availability,
   AvailabilityQuery,
+  BookingResult,
   CashMovement,
   CreateBookingInput,
   CreateCounterAppointmentInput,
@@ -21,19 +22,18 @@ import type {
 } from '@/core/types';
 
 /**
- * Contrato de la capa de datos. Las pantallas SOLO hablan con esta interfaz.
+ * Contrato de la capa de datos. Las pantallas SOLO hablan con estas interfaces.
  *
- * - Paso 1: la implementa `data/mock` (datos de prueba en el navegador).
- * - Paso 3 en adelante: la implementará un cliente HTTP contra la API real, sin tocar las pantallas.
+ * - `PublicApi` (páginas del cliente): la implementa `data/http`, contra la base real.
+ * - `ApiClient` (panel): todavía la implementa `data/mock`, con datos de prueba en el navegador
+ *   (paso 5, partes 2 y 3).
  *
  * Todo es asíncrono a propósito (aunque el mock responda al instante) para que cambiar
  * la implementación no obligue a reescribir las pantallas. Los errores de negocio se lanzan como `ApiError`.
  * Toda la lógica de negocio (horarios libres, solapamientos, reglas de cancelación, caja, reportes)
  * vive DETRÁS de esta interfaz, nunca en las pantallas.
  */
-export interface ApiClient {
-  /* ───── Público (cliente sin login) ───── */
-
+export interface PublicApi {
   /** Datos públicos de la barbería: negocio, configuración, servicios activos, barberos activos, horarios. */
   getSite(): Promise<PublicSite>;
   /** Días abiertos (con algún barbero trabajando) entre `from` y `to`, ambos inclusive. */
@@ -41,17 +41,20 @@ export interface ApiClient {
   /** Horarios del día para esos servicios, con `free: false` en los ocupados. */
   getAvailability(query: AvailabilityQuery): Promise<Availability>;
   /** Confirma la reserva. Si el horario se ocupó, lanza `ApiError('slot_taken')`. */
-  createBooking(input: CreateBookingInput): Promise<PublicAppointment>;
+  createBooking(input: CreateBookingInput): Promise<BookingResult>;
   /** Devuelve null si el código no existe. */
   getAppointmentByCode(code: AppointmentCode): Promise<PublicAppointment | null>;
   cancelAppointment(code: AppointmentCode): Promise<PublicAppointment>;
   /** Atómico: toma el horario nuevo y recién ahí libera el viejo. */
   rescheduleAppointment(code: AppointmentCode, input: RescheduleInput): Promise<PublicAppointment>;
-  /** El correo se usa para este envío y se descarta (no se guarda). En el mock no envía nada. */
+  /** El correo se usa para este envío y se descarta (no se guarda). */
   sendLinkByEmail(code: AppointmentCode, email: string): Promise<void>;
+  /** URL para mostrar una foto por su id ('b:corte' → '/img/corte.jpg'). Síncrono. Devuelve '' si no existe. */
+  imageSrc(photoId: string | undefined): string;
+}
 
-  /* ───── Panel (dueño; luego también barbero) ───── */
-
+/** Panel (dueño y barbero). Incluye lo público: sus pantallas también muestran horarios y fotos. */
+export interface ApiClient extends PublicApi {
   getAdmin(): Promise<AdminSnapshot>;
   /** Aplica la copia editada. Puede lanzar `ApiError('storage_full')` en el mock. */
   saveAdmin(snapshot: AdminSnapshot): Promise<void>;
@@ -62,8 +65,6 @@ export interface ApiClient {
   barberHasHistory(barberId: string): Promise<boolean>;
   /** Sube una foto (se achica antes) y devuelve su id. */
   uploadImage(file: File): Promise<string>;
-  /** URL para mostrar una foto por su id ('b:corte' → '/img/corte.jpg'). Síncrono. Devuelve '' si no existe. */
-  imageSrc(photoId: string | undefined): string;
 
   /** Turnos del día, incluidos los cancelados (para poder eliminarlos); solo los activos cuentan en los totales. */
   getAgenda(date: DateKey): Promise<Agenda>;

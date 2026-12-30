@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@/modules/shared/ConfirmDialog';
 import { Modal } from '@/modules/shared/Modal';
 import { useNavGuard } from '@/modules/shared/NavGuard';
 import { EDIT_TABS, PanelProvider, TABS, usePanel, type TabId } from './PanelProvider';
+import { PanelDataProvider } from './PanelDataProvider';
 import { MovementModal } from './caja/MovementModal';
 import { AgendaPane } from './agenda/AgendaPane';
 import { CajaPane } from './caja/CajaPane';
@@ -38,9 +39,11 @@ const SIGN_OUT = '#salir';
 
 export function PanelPage({ access }: { access: PanelAccess }) {
   return (
-    <PanelProvider access={access}>
-      <PanelShell />
-    </PanelProvider>
+    <PanelDataProvider>
+      <PanelProvider access={access}>
+        <PanelShell />
+      </PanelProvider>
+    </PanelDataProvider>
   );
 }
 
@@ -145,6 +148,12 @@ function PanelShell() {
             </div>
           </div>
           <main>
+            {/* Se quita cuando el panel use la base real (paso 5, partes 2 y 3). */}
+            {p.tab !== 'cuenta' && (
+              <p className="note">
+                Datos de prueba: esta sección todavía no muestra las reservas reales, y lo que cambies acá se guarda solo en este navegador.
+              </p>
+            )}
             <div className="pane" data-pane={p.tab}>
               {/* Modo soporte de solo lectura: las pestañas de edición se ven pero no se pueden tocar. */}
               <fieldset className="roFs" disabled={p.readOnly && EDIT_TABS.includes(p.tab)}>

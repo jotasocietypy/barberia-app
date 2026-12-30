@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ApiError } from '@/core/types';
 import { isValidEmail } from '@/lib/format';
 import { useApi } from '@/modules/shared/AppProviders';
 
@@ -30,8 +31,8 @@ export function MailBox({ code, initialEmail }: MailBoxProps) {
     try {
       await api.sendLinkByEmail(code, email);
       setSentTo(email);
-    } catch {
-      setError('No pudimos enviar el correo. Probá de nuevo.');
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'No pudimos enviar el correo. Probá de nuevo.');
     } finally {
       setSending(false);
     }
@@ -41,7 +42,7 @@ export function MailBox({ code, initialEmail }: MailBoxProps) {
     return (
       <div id="mMailBox">
         <p className="lnkOk">
-          ✓ Te enviamos el enlace a {sentTo} <span className="note">(en la maqueta no se envía realmente)</span>
+          ✓ Te enviamos el enlace a {sentTo}
         </p>
       </div>
     );

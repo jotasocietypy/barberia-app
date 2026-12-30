@@ -6,7 +6,8 @@ import { COUNTRIES } from '@/core/constants';
 import { capitalize, formatDay, formatMinutes, parseDateKey } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { countryOf, isPlausiblePhone, nationalDigits } from '@/lib/phone';
-import { useApi, useSite } from '@/modules/shared/AppProviders';
+import { useSite } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { Modal } from '@/modules/shared/Modal';
 
 const CC_KEY = 'filo.cc';
@@ -31,7 +32,7 @@ interface Props {
 
 /** Ventana "Cargar turno": reserva tomada en el local. */
 export function CounterAppointmentModal({ days, defaultDay, onClose, onCreated }: Props) {
-  const api = useApi();
+  const api = usePanelApi();
   const { site } = useSite();
   const services = useMemo(() => site?.services ?? [], [site]);
   const barbers = useMemo(() => site?.barbers ?? [], [site]);

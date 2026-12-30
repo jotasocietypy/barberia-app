@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MovementType, PayMethod } from '@/core/types';
 import { EXPENSE_SUGGESTIONS, MOVEMENT_LABEL, PAY_METHOD_LABEL } from '@/core/constants';
 import { dateKey, formatDay, parseDateKey } from '@/lib/dates';
-import { useApi, useSite } from '@/modules/shared/AppProviders';
+import { useSite } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { Modal } from '@/modules/shared/Modal';
 import { usePanel, type MovementPreset } from '../PanelProvider';
 
@@ -25,7 +26,7 @@ interface Props {
 
 /** Ventana "Registrar movimiento": venta, gasto o adelanto. */
 export function MovementModal({ preset, onClose, onSaved }: Props) {
-  const api = useApi();
+  const api = usePanelApi();
   const { site } = useSite();
   const { saved } = usePanel();
   const todayKey = useMemo(() => dateKey(new Date()), []);

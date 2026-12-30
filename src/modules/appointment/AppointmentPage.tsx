@@ -11,7 +11,7 @@ import { SiteFooter } from '@/modules/shared/SiteFooter';
 import { AppointmentCard, whenOf } from './AppointmentCard';
 import { CancelModal } from './CancelModal';
 
-type Loaded = { code: string; appointment: PublicAppointment | null };
+type Loaded = { code: string; appointment: PublicAppointment | null; failed?: boolean };
 
 /** Página del enlace del turno (`/turno/<código>`): detalle, cancelar y reprogramar. */
 export function AppointmentPage({ code }: { code: string }) {
@@ -23,17 +23,18 @@ export function AppointmentPage({ code }: { code: string }) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
     api
       .getAppointmentByCode(code)
       .then((appointment) => alive && setLoaded({ code, appointment }))
-      .catch(() => alive && setLoaded({ code, appointment: null }));
+      .catch(() => alive && setLoaded({ code, appointment: null, failed: true }));
     return () => {
       alive = false;
     };
-  }, [api, code]);
+  }, [api, code, attempt]);
 
   const current = loaded?.code === code ? loaded : null;
   const appointment = current?.appointment ?? null;
@@ -69,7 +70,8 @@ export function AppointmentPage({ code }: { code: string }) {
   const cancelled = appointment?.status === 'cancelled';
   let title = 'Tu turno';
   let text = '';
-  if (current && !appointment) title = 'Turno no encontrado';
+  if (current?.failed) text = 'No pudimos cargar tu turno.';
+  else if (current && !appointment) title = 'Turno no encontrado';
   else if (appointment) {
     title = cancelled ? 'Turno cancelado' : 'Tu turno';
     text = cancelled ? 'Liberamos el horario. ¡Gracias por avisar!' : appointment.isPast ? 'Este turno ya pasó.' : 'Desde acá podés cancelarlo o cambiarlo de horario.';
@@ -83,7 +85,20 @@ export function AppointmentPage({ code }: { code: string }) {
       </div>
       <main>
         <div className="tpW" id="tpBody">
-          {current && !appointment && (
+          {current?.failed && (
+            <div className="ticket">
+              <div className="top">
+                <h3>Problema de conexión</h3>
+                <div>Tu turno no cambió. Revisá tu conexión y probá de nuevo.</div>
+              </div>
+              <div className="act">
+                <button className="btn" type="button" onClick={() => setAttempt((n) => n + 1)}>
+                  Reintentar
+                </button>
+              </div>
+            </div>
+          )}
+          {current && !current.failed && !appointment && (
             <div className="ticket">
               <div className="top">
                 <h3>No encontramos este turno</h3>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BarberChoice, DateKey, Minutes, PublicAppointment, PublicSite } from '@/core/types';
+import type { BarberChoice, BookingResult, DateKey, Minutes, PublicAppointment, PublicSite } from '@/core/types';
 import { capitalize, formatDay, formatMinutes, parseDateKey } from '@/lib/dates';
 import { money, whatsappLink } from '@/lib/format';
 import { useApi } from '@/modules/shared/AppProviders';
@@ -65,7 +65,7 @@ export function useConfirmFlow({ site, onError }: Options) {
   }, [clearTimers]);
 
   const run = useCallback(
-    async (mode: ConfirmMode, action: () => Promise<PublicAppointment>, whatsappText: (a: PublicAppointment, when: string, link: string) => string, emailSentTo: string | null) => {
+    async (mode: ConfirmMode, action: () => Promise<BookingResult>, whatsappText: (a: PublicAppointment, when: string, link: string) => string, email: string | null) => {
       if (busy.current) return;
       busy.current = true;
       clearTimers();
@@ -91,7 +91,8 @@ export function useConfirmFlow({ site, onError }: Options) {
           link,
           waHref: whatsappLink(site.shopWhatsapp, whatsappText(appointment, when, link)),
           waNumber: site.shopWhatsapp.replace(/\D/g, ''),
-          emailSentTo,
+          // Si el correo no salió, la ventana ofrece enviarlo de nuevo.
+          emailSentTo: appointment.emailSent ? email : null,
           confetti: makeConfetti(),
         });
       } catch (e) {

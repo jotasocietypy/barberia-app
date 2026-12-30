@@ -48,14 +48,14 @@ export function BookingContent({ site, step, appointment, leavingRef }: BookingC
   const barberId = booking.barberId === 'any' || site.barbers.some((b) => b.id === booking.barberId) ? booking.barberId : 'any';
   const barberName = barberId === 'any' ? 'El primero libre' : (site.barbers.find((b) => b.id === barberId)?.name ?? 'Sin asignar');
 
-  const openDays = useOpenDays(barberId, dateKey(today), dateKey(lastDay));
+  const { days: openDays, failed: daysFailed, retry: retryDays } = useOpenDays(barberId, dateKey(today), dateKey(lastDay));
   const date = openDays === null ? null : booking.date && openDays.includes(booking.date) ? booking.date : (openDays[0] ?? null);
   const noOpenDays = openDays !== null && date === null;
 
-  const { slots, refresh } = useAvailability({
+  const { slots, failed: slotsFailed, refresh } = useAvailability({
     date: step === 2 ? date : null,
     barberId,
-    serviceIds: summary.lines.map((l) => l.serviceId),
+    serviceIds: summary.lines.map((l) => l.serviceId).filter(Boolean),
     ignoreAppointmentCode: appointment?.code,
   });
   const visibleSlots = noOpenDays ? [] : slots;
@@ -197,6 +197,8 @@ export function BookingContent({ site, step, appointment, leavingRef }: BookingC
               hasServices={summary.lines.length > 0}
               slots={visibleSlots}
               selected={slot}
+              failed={daysFailed || slotsFailed}
+              onRetry={daysFailed ? retryDays : refresh}
               onSelect={(start) => {
                 setNotice('');
                 booking.setSlot(start);

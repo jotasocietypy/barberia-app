@@ -181,7 +181,8 @@ end $$;
 -- y cada horario se marca libre si algún barbero candidato puede tomarlo.
 --   p_barber           barbero elegido, o null para "el primero libre"
 --   p_channel          'online' (exige la anticipación mínima) o 'counter' (mostrador: solo que no haya pasado)
---   p_exclude_appointment  al reprogramar, el turno propio no bloquea su nuevo horario
+--   p_exclude_appointment  al reprogramar, el turno propio no bloquea su nuevo horario, y la duración es la que
+--                          tenía al reservar (los servicios pueden haber cambiado o no existir más)
 --   p_now              la hora de referencia (el servidor usa la actual; las pruebas fijan una)
 create function public.get_availability(
   p_tenant uuid, p_barber uuid, p_date date, p_service_ids uuid[],
@@ -203,7 +204,9 @@ begin
    where t.id = p_tenant and t.status in ('active', 'grace');
   if not found then return; end if;     -- barbería inexistente o suspendida: no se ofrece nada
 
-  v_len := public.services_minutes(p_tenant, p_service_ids);
+  select a.total_minutes into v_len from public.appointments a
+   where a.id = p_exclude_appointment and a.tenant_id = p_tenant;
+  v_len := coalesce(v_len, public.services_minutes(p_tenant, p_service_ids));
   v_today := (p_now at time zone v_tz)::date;
   if p_date > v_today + v_advance then return; end if;
 

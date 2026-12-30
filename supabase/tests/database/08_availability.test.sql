@@ -3,7 +3,7 @@
 -- La barbería de prueba usa zona UTC para que las horas sean exactas (el cálculo de zona lo hace la base).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(47);
 
 -- ───────────── Datos ─────────────
 insert into public.tenants (id, slug, name, timezone) values
@@ -150,6 +150,14 @@ select is((select bool_and(free) from pg_temp.slots(null, '2027-03-16', array['a
   true, 'Ese día atiende Leo');
 select is((select count(*)::int from pg_temp.slots(null, '2027-03-17', array['a5000000-0000-0000-0000-000000000030'::uuid])),
   0, 'Cierre de toda la barbería: gana aunque el día esté "abierto"');
+
+-- ───────────── Reprogramar usa la duración guardada en el turno ─────────────
+select is((select max(start_min) from pg_temp.slots('a1000000-0000-0000-0000-000000000001', '2027-03-10', array['a5000000-0000-0000-0000-0000000000ff'::uuid],
+    p_exclude => 'a2000000-0000-0000-0000-000000000001')),
+  1140, 'Reprogramar un turno de 60 min cuyo servicio se desactivó: el último horario es 19:00');
+select is((select max(start_min) from pg_temp.slots('a1000000-0000-0000-0000-000000000001', '2027-03-10', '{}'::uuid[],
+    p_exclude => 'a2000000-0000-0000-0000-000000000001')),
+  1140, 'Y si el servicio ya no existe, también');
 
 -- ───────────── Datos inválidos y aislamiento ─────────────
 select is((select count(*)::int from pg_temp.slots('b1000000-0000-0000-0000-000000000001', '2027-03-10', array['a5000000-0000-0000-0000-000000000030'::uuid])),

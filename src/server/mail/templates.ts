@@ -179,3 +179,21 @@ export function emailChangedMail(brand: Brand, newEmail: string): Rendered {
     }),
   };
 }
+
+/**
+ * Enlace del turno, para el cliente. No lleva el nombre que escribió la persona: cualquiera puede poner
+ * cualquier texto y cualquier correo, y esto no tiene que servir para mandarle mensajes a otros.
+ */
+export function appointmentLinkMail(brand: Brand, a: { when: string; barberName: string; services: string }, url: string): Rendered {
+  return {
+    subject: `Tu turno en ${brand.name}: ${a.when}`,
+    ...layout({
+      brand,
+      preview: `${a.when}, con ${a.barberName}.`,
+      title: 'Tu turno está reservado',
+      paragraphs: [`${a.when}, con ${a.barberName}.`, `Servicios: ${a.services}.`, 'Con este enlace podés ver tu turno, cancelarlo o cambiarlo de horario.'],
+      button: { label: 'Ver mi turno', url },
+      note: 'Si no reservaste este turno, ignorá este correo. No guardamos tu dirección: solo la usamos para este envío.',
+    }),
+  };
+}

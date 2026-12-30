@@ -7,8 +7,8 @@
 // Lo usan `npm run dev`, `npm run preview` y los botones de PyCharm (carpeta .run).
 // Funciona igual en la PC de cualquiera: no hay rutas fijas, usa el comando `docker` del sistema.
 //
-// Por defecto, si no se puede (por ejemplo, Docker no está instalado) avisa y SIGUE: las pantallas públicas
-// todavía leen datos de prueba del navegador. El panel sí necesita la base (para iniciar sesión).
+// Por defecto, si no se puede (por ejemplo, Docker no está instalado) avisa y SIGUE, pero la app sin la base
+// no muestra datos: ni la reserva ni el ingreso al panel funcionan.
 // Con `--required` (o DB_REQUIRED=1) falla.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +23,7 @@ const run = (cmd, opts = {}) => spawnSync(cmd, { shell: true, encoding: 'utf8', 
 function giveUp(msg) {
   console.error(`[base de datos] ${msg}`);
   if (required) process.exit(1);
-  console.error('[base de datos] Sigo sin la base local: las pantallas públicas andan, pero en el panel no vas a poder ingresar.');
+  console.error('[base de datos] Sigo sin la base local: la app va a abrir, pero sin datos (ni la reserva ni el ingreso al panel funcionan).');
   process.exit(0);
 }
 

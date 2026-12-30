@@ -34,10 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <AppProviders>
-          <Header />
-          {children}
-        </AppProviders>
+        <AppProviders header={<Header />}>{children}</AppProviders>
       </body>
     </html>
   );

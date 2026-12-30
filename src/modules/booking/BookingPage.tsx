@@ -79,7 +79,6 @@ export function BookingPage({ step, rescheduleCode }: BookingPageProps) {
       </div>
       <main>
         {ready && site && <BookingContent site={site} step={effectiveStep} appointment={appointment} leavingRef={leaving} />}
-        <p className="note">Prototipo con datos de ejemplo: los turnos se guardan solo en este navegador.</p>
       </main>
       <SiteFooter site={site} />
     </section>

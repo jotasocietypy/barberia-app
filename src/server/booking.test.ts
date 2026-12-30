@@ -88,6 +88,9 @@ before(async () => {
   );
   const h = await db.from('barber_hours').insert(hours);
   if (h.error) throw h.error;
+  // Los feriados se abren a propósito: si no, las pruebas fallarían cuando alguna de sus fechas cae en uno.
+  const o = await db.from('day_openings').insert(Array.from({ length: 65 }, (_, i) => ({ tenant_id: tenant, date: dayKey(i - 2) })));
+  if (o.error) throw o.error;
   const s = await db.from('services').insert({ tenant_id: tenant, name: 'Corte', minutes: CORTE_MIN, price: 50000 }).select('id').single();
   if (s.error) throw s.error;
   corte = s.data.id;

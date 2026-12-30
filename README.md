@@ -4,7 +4,7 @@ Web app de turnos para barberías. Se vende a varias barberías con mensualidad:
 
 ## Estado del proyecto
 
-En desarrollo. **Paso 1 terminado:** el front está migrado a Next.js + TypeScript y funciona completo con **datos de prueba guardados en el navegador**. **Paso 2 (base de datos) en curso:** la base de Supabase ya está diseñada, con sus reglas de seguridad y sus pruebas, y se levanta en local con Docker; **la app todavía no la usa** (eso es el paso 5).
+En desarrollo, en el **paso 5: conectar las pantallas a la base**. La **reserva del cliente**, el **ingreso** y las **cuentas del panel** usan la base de Supabase (en local, con Docker). El resto del **panel** (Agenda, Caja, Equipo, Servicios…) todavía usa **datos de prueba guardados en el navegador**. El detalle está en "Dónde quedamos" de [`CLAUDE.md`](CLAUDE.md).
 
 El plan completo y las decisiones tomadas están en [`docs/REQUISITOS-BACKEND.md`](docs/REQUISITOS-BACKEND.md) (fuente de verdad), cómo se tradujeron a tablas en [`docs/MODELO-DE-DATOS.md`](docs/MODELO-DE-DATOS.md) y el contexto de cómo se llegó a ellas, en [`docs/CONTEXTO-CONVERSACION.md`](docs/CONTEXTO-CONVERSACION.md).
 
@@ -14,7 +14,7 @@ El plan completo y las decisiones tomadas están en [`docs/REQUISITOS-BACKEND.md
 
 - **Node.js 20.9 o más nuevo** (se probó con Node 26). Para ver tu versión: `node -v`.
 - **Git**.
-- **Docker Desktop** (para la base de datos local). En Windows necesita WSL 2; si la virtualización no arranca, activá la "Plataforma de máquina virtual" de Windows y reiniciá. No hace falta cuenta de Docker. Mientras la app use los datos de prueba del navegador, se puede trabajar sin Docker: el botón avisa y sigue.
+- **Docker Desktop** (para la base de datos local). En Windows necesita WSL 2; si la virtualización no arranca, activá la "Plataforma de máquina virtual" de Windows y reiniciá. No hace falta cuenta de Docker. Sin Docker la app abre, pero sin datos: ni la reserva ni el ingreso al panel funcionan.
 - Para el botón ▶ de PyCharm: **PyCharm Professional** (la edición Community no trae soporte de Node ni de npm). También sirve WebStorm o IntelliJ IDEA Ultimate.
 
 ### Con PyCharm (recomendado)
@@ -98,9 +98,10 @@ La barbería se elige por el subdominio, igual que en producción: **http://filo
 
 ### Los datos de prueba
 
-Hasta que exista la base (pasos 2 a 5), los datos de ejemplo (servicios, barberos, turnos, caja) se generan y se guardan **en el navegador** (`localStorage`). Eso significa:
+La reserva usa los de la base local (se reinician con `npm run db:reset`). En el **panel**, hasta terminar el paso 5, los datos de ejemplo (servicios, barberos, turnos, caja) se generan y se guardan **en el navegador** (`localStorage`). Eso significa:
 
-- Cada navegador y cada computadora tiene **sus propios datos**: lo que reservás vos no lo ve tu compañero.
+- El panel **no muestra las reservas reales**, y lo que se edita ahí no cambia la página de reservas.
+- Cada navegador y cada computadora tiene **sus propios datos** del panel.
 - Dev y Producción local comparten los datos, porque usan la misma dirección.
 - Para empezar de cero: herramientas del navegador (F12) → *Application* → *Local Storage* → borrar las claves `filo.mock.*` y recargar.
 
@@ -111,7 +112,7 @@ src/
   app/        Rutas (cada carpeta es una dirección) y el marco común (layout.tsx)
   modules/    Pantallas por módulo: landing, booking, appointment, panel (una carpeta por pestaña), shared
   core/       Contrato de datos (types.ts) y reglas por defecto (constants.ts)
-  data/       Capa de datos: api.ts (qué se puede pedir) y mock/ (versión de prueba en el navegador)
+  data/       Capa de datos: api.ts (qué se puede pedir), http/ (páginas públicas, base real) y mock/ (panel, de prueba)
   lib/        Utilidades: fechas, precios, teléfonos, tema, y tenant.ts (resolución de la barbería)
   server/     Código que corre SOLO en el servidor (clave de servicio): reservas, código del enlace, errores
   styles/     CSS de la maqueta aprobada por el cliente
@@ -122,7 +123,7 @@ supabase/     Base de datos: config.jsonc, migrations/ (estructura y reglas), se
 docs/         Requisitos, modelo de datos y contexto del proyecto
 ```
 
-Las pantallas **nunca** calculan reglas de negocio ni leen la base directamente: piden todo a un cliente de API (`src/data/api.ts`). Hoy responde la versión de prueba; cuando esté el back, se cambia la implementación en `src/data/index.ts` y las pantallas no se tocan.
+Las pantallas **nunca** calculan reglas de negocio ni leen la base directamente: piden todo a un cliente de API (`src/data/api.ts`). Las páginas públicas usan `src/data/index.ts` (la base real, a través de `/api`) y el panel, `src/data/panel.ts` (todavía la versión de prueba).
 
 Se generan solos y se pueden borrar sin miedo (no se suben a git): `node_modules/`, `.next/` y `tsconfig.tsbuildinfo`.
 

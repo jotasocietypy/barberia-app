@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DateKey } from '@/core/types';
 import { addDays, dateKey, parseDateKey, startOfDay } from '@/lib/dates';
-import { useApi, useSite } from '@/modules/shared/AppProviders';
+import { useSite } from '@/modules/shared/AppProviders';
+import { usePanelApi } from '@/modules/panel/PanelDataProvider';
 import { MonthCalendar } from '@/modules/shared/MonthCalendar';
 import { useLoad } from '../shared/useLoad';
 
@@ -21,7 +22,7 @@ const sameMonth = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a
  * Los puntitos marcan días con reservas online. Elegir un día no lo cierra: es la forma de moverse por la agenda.
  */
 export function AgendaCalendar({ selected, refreshKey, onSelect }: AgendaCalendarProps) {
-  const api = useApi();
+  const api = usePanelApi();
   const { site } = useSite();
   const [open, setOpen] = useState(true);
   const [closing, setClosing] = useState(false);
